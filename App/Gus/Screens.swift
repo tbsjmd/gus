@@ -1,0 +1,50 @@
+import GusKit
+import SwiftUI
+
+struct StartView: View {
+    let autoLogin: AutoLoginStatus
+    let ownerAuth: OwnerAuthAvailability
+    let onStart: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("Gus lock test").font(.largeTitle.bold())
+            Text("Start covers every display and opens a plain browser. Give it back, then Touch ID or your Mac password, ends the visit.")
+            #if DEBUG
+            Text("This is a test build. Every visit ends by itself after 2 minutes.").bold()
+            #endif
+            if case .on(let user) = autoLogin {
+                Text("Automatic login is on for \(user). Anyone who restarts this Mac skips the password and lands on your desktop. Turn it off in System Settings, Users & Groups, before lending your Mac.")
+                    .foregroundStyle(.red)
+            }
+            if case .unavailable(let why) = ownerAuth {
+                Text(why).foregroundStyle(.red)
+            }
+            Button("Start a visit", action: onStart)
+                .keyboardShortcut(.defaultAction)
+                .disabled(ownerAuth != .available)
+            Text("Escape log: \(EscapeLog.url.path)").font(.footnote).textSelection(.enabled)
+        }
+        .padding(28)
+        .frame(width: 520, alignment: .leading)
+    }
+}
+
+struct UnlockView: View {
+    let onUnlock: () -> Void
+    let onNotDoneYet: () -> Void
+
+    var body: some View {
+        VStack(spacing: 20) {
+            Text("Is that you?").font(.system(size: 48, weight: .bold))
+            Text("Gus only moves for the owner. Use Touch ID or your Mac password.").font(.title3)
+            Button("Use Touch ID or password", action: onUnlock)
+                .keyboardShortcut(.defaultAction)
+                .controlSize(.large)
+            Button("Not done yet", action: onNotDoneYet)
+        }
+        .foregroundStyle(Color.gusMocha)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color.gusThistle)
+    }
+}
