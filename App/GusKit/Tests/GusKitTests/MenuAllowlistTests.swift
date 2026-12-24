@@ -36,6 +36,13 @@ struct MenuAllowlistTests {
         #expect(!MenuAllowlist.keeps(E(identifier: nil, action: nil)))
     }
 
+    @Test func keptIndicesPointAtTheItemsToKeep() {
+        let input = [E.separator, E(identifier: "WKMenuItemIdentifierShareMenu", action: nil), E.separator,
+                     E(identifier: "WKMenuItemIdentifierCopy", action: nil), E.separator, E.separator,
+                     E(identifier: "WKMenuItemIdentifierReload", action: nil), E.separator]
+        #expect(MenuAllowlist.keptIndices(input) == [3, 4, 6])
+    }
+
     @Test func filterTidiesSeparators() {
         let input = [E.separator, E(identifier: "WKMenuItemIdentifierShareMenu", action: nil), E.separator,
                      E(identifier: "WKMenuItemIdentifierCopy", action: nil), E.separator, E.separator,

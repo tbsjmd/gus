@@ -30,13 +30,18 @@ public enum MenuAllowlist {
         return false
     }
 
-    public static func filter(_ entries: [MenuEntry]) -> [MenuEntry] {
-        var out: [MenuEntry] = []
-        for e in entries where keeps(e) {
-            if e.isSeparator && (out.isEmpty || out.last?.isSeparator == true) { continue }
-            out.append(e)
+    /// Positions of the items to keep, with stray separators removed.
+    public static func keptIndices(_ entries: [MenuEntry]) -> [Int] {
+        var out: [Int] = []
+        for (i, e) in entries.enumerated() where keeps(e) {
+            if e.isSeparator && (out.isEmpty || entries[out.last!].isSeparator) { continue }
+            out.append(i)
         }
-        if out.last?.isSeparator == true { out.removeLast() }
+        if let last = out.last, entries[last].isSeparator { out.removeLast() }
         return out
+    }
+
+    public static func filter(_ entries: [MenuEntry]) -> [MenuEntry] {
+        keptIndices(entries).map { entries[$0] }
     }
 }
