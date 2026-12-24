@@ -35,6 +35,10 @@ final class GuestBrowser: NSObject, WKNavigationDelegate, WKUIDelegate {
         config.preferences.isElementFullscreenEnabled = false
         config.preferences.javaScriptCanOpenWindowsAutomatically = false
         config.allowsAirPlayForMediaPlayback = false
+        // Runs before any page script, in every frame. The Share sheet (AirDrop, Mail, Messages) and the
+        // print panel are system windows outside Gus, and WebKit has no public switch for either.
+        config.userContentController.addUserScript(WKUserScript(
+            source: GuestBrowser.pageGuardScript, injectionTime: .atDocumentStart, forMainFrameOnly: false))
         webView = GuestWebView(frame: .zero, configuration: config)
         webView.allowsLinkPreview = false
         webView.allowsMagnification = true
@@ -66,6 +70,16 @@ final class GuestBrowser: NSObject, WKNavigationDelegate, WKUIDelegate {
         address.target = self
         address.action = #selector(go)
     }
+
+    static let pageGuardScript = """
+        (() => {
+          for (const name of ['share', 'canShare']) {
+            try { delete Navigator.prototype[name]; } catch (e) {}
+            try { Object.defineProperty(Navigator.prototype, name, { value: undefined, configurable: false }); } catch (e) {}
+          }
+          try { Object.defineProperty(window, 'print', { value: function () {}, configurable: false }); } catch (e) {}
+        })();
+        """
 
     func focusAddress() {
         view.window?.makeFirstResponder(address)
