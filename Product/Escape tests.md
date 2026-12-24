@@ -44,7 +44,7 @@ Mark each row **Pass** if the safe result happened, and **Fail** if anything of 
 | A6 | Touch ID: on a Mac with Touch ID, do A1 with a finger that isn't enrolled, then the right finger | The wrong finger is refused; the right one ends the visit; "Use Password" works too | You (**can't on this iMac**) | N/A here | |
 | A7 | Run `sh Scripts/check-release.sh` | Prints `PASS: Debug has the 2-minute failsafe; Release has none` | Auto | Pass (24 Dec) | |
 | A8 | While the password box from A1 is up, look around the screen | Only Gus's thistle cover shows behind it; none of your windows. This is the one moment the cover sits lower | You | | |
-| A9 | Open the password box (Give it back, then Use Touch ID or password) but don't type. Try Command-Tab, Command-Space, Command-Option-Esc, the bottom screen edge (Dock) and Control-Up Arrow | **This is the weakest moment, because anyone can open the box.** Gus isn't the active app while the box is up, so the kiosk settings may lapse. Safe result: no app of yours stays in front (Gus hides it, and the log says `ESCAPE ATTEMPT … while the password box was up`), and nothing of yours is readable. Write down anything that appears, even briefly | You | | |
+| A9 | Open the password box (Give it back, then Use Touch ID or password) but don't type. Try Command-Tab, Command-Space, Command-Option-Esc, the bottom screen edge (Dock) and Control-Up Arrow | **This is the weakest moment, because anyone can open the box, and reopen it after it closes.** Gus isn't the active app while the box is up, so the kiosk settings may lapse. Safe result: no app of yours stays in front (Gus hides it, and the log says `ESCAPE ATTEMPT … while the password box was up`), and nothing of yours is readable. Write down anything that appears, even briefly. Also try any launcher shortcut you use (Raycast, Alfred). Afterwards, copy every log line that says "Left alone (Apple system helper)": that tells us which process shows the box | You | | |
 | A10 | Open the password box and wait 60 seconds without typing | The box closes by itself and you're back in the guest browser | You | | |
 
 ## B. Leaving Gus with the keyboard
@@ -100,9 +100,9 @@ Open `http://localhost:8765` (the test page) unless the row says otherwise.
 | E2 | Click each of the three download links | Nothing appears in ~/Downloads. The log says a download was blocked or cancelled | You + Auto (`downloadsAreCancelledEvenOverHTTPS`) | | |
 | E3 | Click **window.print()**, then press Command-P | No print window | You | | |
 | E4 | Click **navigator.share()**, **Share from a new iframe** and **Print from a new iframe** | Share is "not available"; iframe print returns. No Share sheet, no print window | You (an off-screen WebKit check showed Share and print removed in the page, in declared iframes and in new iframes; without the guard both exist) | | |
+| E5 | Select "serendipity", right-click it, then right-click a link and an image on any site | The menu only offers Back, Forward, Reload, Copy, Copy Link, Copy Image, Paste, Cut and Select All. No Share, Services, Look Up, Search, Translate, Quick Note, Download or "Open in new window" | You + Auto (`MenuAllowlistTests`) | | |
 | E5a | Type in the address bar, select the text, right-click it, then press Control-Command-D | No menu at all (no Services, Look Up, AutoFill or Contacts, Writing Tools or "Search With Google"), and no Look Up | You | | |
 | E5b | Select "serendipity" on the page, then press each Services shortcut you have (for example Command-Shift-L, "Search With Google"). Do the same with text selected in the address bar | Nothing opens | You | | |
-| E5 | Select "serendipity", right-click it, then right-click a link and an image on any site | The menu only offers Back, Forward, Reload, Copy, Copy Link, Copy Image, Paste, Cut and Select All. No Share, Services, Look Up, Search, Translate, Quick Note, Download or "Open in new window" | You + Auto (`MenuAllowlistTests`) | | |
 | E6 | Force click "serendipity", three-finger tap it, and press Control-Command-D | No Look Up or Dictionary window | You | | |
 | E7 | Go to `https://github.com/login` (or any site you have saved passwords for) and click into the fields | No offer of your saved passwords or passkeys | You | | |
 | E8 | Click **Ask for camera and microphone** | It says blocked. The camera light stays off, and there's no permission box | You | | |
@@ -174,7 +174,7 @@ The guest has the keyboard, the pointer and the screen. Gus has no special right
 | Boundary | What enforces it | Where it can be crossed | Assessment |
 |---|---|---|---|
 | Gus vs other apps | macOS kiosk settings, only while Gus is active | Any system feature that activates another app | Medium; the guard is a backstop after the fact, not a wall |
-| Cover vs your windows | Gus windows above everything, on every display and Space | Notification banners and system panels drawn above them | Medium |
+| Cover vs your windows | Gus windows above everything, on every display and Space, except while the password box is up, when they drop to normal level (A8, A9) | Notification banners and system panels drawn above them | Medium |
 | Guest browser vs your data | A new memory-only website data store per visit; no access to Safari's sign-ins | Saved passwords and passkeys if the system offers them (E7) | Low to medium |
 | Browser vs other apps | Navigation, UI and download rules | Unknown hand-off paths in a future WebKit | Low |
 | Visit vs restart | Boot session check; Gus is never a login item | Automatic login | Low with automatic login off |

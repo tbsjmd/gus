@@ -30,8 +30,11 @@ final class ActivationGuard: NSObject {
         let name = app.localizedName ?? "an app"
         let id = app.bundleIdentifier ?? "unknown"
         if paused {
-            guard app.activationPolicy == .regular else {
-                EscapeLog.write("\(name) (\(id)) came forward while the password box was up. Left alone (system helper).")
+            // The password box belongs to one of Apple's background helpers, and hiding it would lock the
+            // owner out. So only Apple's own non-ordinary helpers are exempt, and each is logged by name.
+            // Every ordinary app, and every third-party helper (launchers, menu-bar utilities), is hidden.
+            if app.activationPolicy != .regular, id.hasPrefix("com.apple.") {
+                EscapeLog.write("\(name) (\(id)) came forward while the password box was up. Left alone (Apple system helper).")
                 return
             }
             EscapeLog.write("ESCAPE ATTEMPT: \(name) (\(id)) came forward while the password box was up. Hid it.")

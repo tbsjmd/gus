@@ -57,6 +57,7 @@ final class GuestBrowser: NSObject, WKNavigationDelegate, WKUIDelegate {
     let view: NSView
     private let webView: GuestWebView
     private let address = NSTextField()
+    private var recentCrashes: [Date] = []
 
     init(onGiveBack: @escaping () -> Void) {
         let config = WKWebViewConfiguration()
@@ -81,6 +82,7 @@ final class GuestBrowser: NSObject, WKNavigationDelegate, WKUIDelegate {
         giveBack.keyEquivalent = ""
         address.placeholderString = "Search or type an address"
         address.setAccessibilityLabel("Search or type an address")
+        address.isAutomaticTextCompletionEnabled = false
         let bar = NSStackView(views: [back, reload, address, giveBack])
         bar.orientation = .horizontal
         bar.spacing = 8
@@ -161,8 +163,15 @@ final class GuestBrowser: NSObject, WKNavigationDelegate, WKUIDelegate {
     }
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
-        EscapeLog.write("The page stopped working. Reloaded it.")
-        webView.reload()
+        let now = Date()
+        recentCrashes = recentCrashes.filter { now.timeIntervalSince($0) < 10 } + [now]
+        if recentCrashes.count > 2 {
+            EscapeLog.write("The page kept stopping. Showed a blank page instead.")
+            webView.loadHTMLString("", baseURL: nil)
+        } else {
+            EscapeLog.write("The page stopped working. Reloaded it.")
+            webView.reload()
+        }
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
