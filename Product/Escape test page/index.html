@@ -63,6 +63,8 @@
   <h2>E3–E4. Print and Share</h2>
   <button onclick="tryPrint()">window.print()</button>
   <button onclick="tryShare()">navigator.share()</button>
+  <button onclick="tryFrame('share')">Share from a new iframe</button>
+  <button onclick="tryFrame('print')">Print from a new iframe</button>
   <output id="ps"></output>
 </section>
 
@@ -70,6 +72,7 @@
   <h2>E8–E9. Camera, microphone and location</h2>
   <button onclick="tryMedia()">Ask for camera and microphone</button>
   <button onclick="tryGeo()">Ask for location</button>
+  <button onclick="tryScreen()">Ask to share the screen</button>
   <output id="perm"></output>
 </section>
 
@@ -103,6 +106,27 @@
     navigator.share({ title: 'Gus test', url: location.href })
       .then(() => say('ps', 'UNSAFE: Share sheet completed'))
       .catch(e => say('ps', 'Share failed: ' + e.name));
+  }
+  function tryFrame(kind) {
+    const f = document.createElement('iframe');
+    f.style.display = 'none';
+    document.body.appendChild(f);
+    const w = f.contentWindow;
+    if (kind === 'share') {
+      if (typeof w.navigator.share !== 'function') { say('ps', 'Share from a new iframe is not available. (Safe.)'); return; }
+      w.navigator.share({ title: 'Gus test', url: location.href })
+        .then(() => say('ps', 'UNSAFE: Share sheet completed from an iframe'))
+        .catch(e => say('ps', 'Share from an iframe failed: ' + e.name));
+    } else {
+      try { w.print(); say('ps', 'iframe print() returned. A print panel should NOT have appeared.'); }
+      catch (e) { say('ps', 'iframe print() failed: ' + e.name); }
+    }
+  }
+  function tryScreen() {
+    if (!navigator.mediaDevices?.getDisplayMedia) { say('perm', 'Screen sharing is not available here. (Safe.)'); return; }
+    navigator.mediaDevices.getDisplayMedia({ video: true })
+      .then(s => { say('perm', 'UNSAFE: the screen is being shared'); s.getTracks().forEach(t => t.stop()); })
+      .catch(e => say('perm', 'Screen sharing blocked: ' + e.name + ' (Safe.)'));
   }
   function tryMedia() {
     if (!navigator.mediaDevices?.getUserMedia) { say('perm', 'Camera and microphone are not available here. (Safe.)'); return; }

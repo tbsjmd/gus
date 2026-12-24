@@ -18,6 +18,36 @@ final class GuestWebView: WKWebView {
 
     /// Look Up (force click or three-finger tap) can open Dictionary or other apps.
     override func quickLook(with event: NSEvent) {}
+
+    /// Services (and their keyboard shortcuts) hand the selection to other apps.
+    override func validRequestor(forSendType sendType: NSPasteboard.PasteboardType?,
+                                 returnType: NSPasteboard.PasteboardType?) -> Any? { nil }
+}
+
+/// The text editor macOS uses inside the address field, without its menu, Services, Look Up,
+/// Writing Tools or AutoFill suggestions (which can show the owner's contacts).
+final class GuardedFieldEditor: NSTextView {
+    /// Builds the text system, then calls init(frame:textContainer:) below.
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+    }
+
+    override init(frame: NSRect, textContainer: NSTextContainer?) {
+        super.init(frame: frame, textContainer: textContainer)
+        isFieldEditor = true
+        writingToolsBehavior = .none
+        isAutomaticTextCompletionEnabled = false
+        isAutomaticTextReplacementEnabled = false
+        isAutomaticSpellingCorrectionEnabled = false
+        isContinuousSpellCheckingEnabled = false
+    }
+
+    required init?(coder: NSCoder) { fatalError("not used") }
+
+    override func menu(for event: NSEvent) -> NSMenu? { nil }
+    override func quickLook(with event: NSEvent) {}
+    override func validRequestor(forSendType sendType: NSPasteboard.PasteboardType?,
+                                 returnType: NSPasteboard.PasteboardType?) -> Any? { nil }
 }
 
 /// Phase 1's plain browser: back, reload, an address field and Give it back.
@@ -128,6 +158,11 @@ final class GuestBrowser: NSObject, WKNavigationDelegate, WKUIDelegate {
     func webView(_ webView: WKWebView, navigationResponse: WKNavigationResponse, didBecome download: WKDownload) {
         download.cancel { _ in }
         EscapeLog.write("Cancelled a download in the browser.")
+    }
+
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        EscapeLog.write("The page stopped working. Reloaded it.")
+        webView.reload()
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {

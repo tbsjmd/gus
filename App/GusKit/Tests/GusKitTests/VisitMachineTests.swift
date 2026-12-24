@@ -43,7 +43,7 @@ struct VisitMachineTests {
     }
 
     @Test func recoveredVisitWaitsForTheOwner() {
-        // After a crash, Gus covers the screen and waits for the owner; the guest doesn't get the browser back.
+        // After a crash, Gus covers the screen with "Is that you?". "Not done yet" can still return to a fresh browser.
         #expect(VisitMachine.next(.idle, .recovered) == .askingOwner)
     }
 

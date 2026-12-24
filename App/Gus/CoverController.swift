@@ -4,6 +4,12 @@ import SwiftUI
 final class CoverWindow: NSWindow {
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { true }
+
+    private lazy var guardedEditor = GuardedFieldEditor(frame: .zero)
+
+    override func fieldEditor(_ createFlag: Bool, for object: Any?) -> NSText? {
+        guardedEditor
+    }
 }
 
 /// One borderless window on every display. The first display's window holds what the guest uses.

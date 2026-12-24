@@ -17,6 +17,9 @@ final class VisitController {
     private var watchdog: Process?
     private var hiddenApps: [NSRunningApplication] = []
     private var authInFlight = false
+    private var authContext: LAContext?
+    /// The password box closes by itself after this long, so a guest can't hold it open.
+    static let authTimeout: Duration = .seconds(60)
     #if DEBUG
     private var failsafe: DebugFailsafeRunner?
     #endif
@@ -45,13 +48,23 @@ final class VisitController {
     }
 
     private func begin(_ record: VisitRecord, event: VisitEvent) {
+        precondition(KioskOptions.isValid(KioskOptions.visit))
         do {
             try store.save(record)
         } catch {
             EscapeLog.write("Did not start: couldn't save the visit record (\(error.localizedDescription)).")
             return
         }
-        precondition(KioskOptions.isValid(KioskOptions.visit))
+        watchdog = Watchdog.spawn(watching: getpid())
+        #if DEBUG
+        // In test builds the watchdog is the failsafe's second layer, so no watchdog means no visit.
+        if watchdog == nil {
+            store.delete()
+            EscapeLog.write("Did not start: the watchdog couldn't start.")
+            onStateChange?(state)
+            return
+        }
+        #endif
         NSApp.activate()
         hideOtherApps()
         NSApp.presentationOptions = KioskOptions.visit
@@ -59,8 +72,10 @@ final class VisitController {
         let g = ActivationGuard()
         g.onReclaim = { [weak self] in self?.covers.bringToFront() }
         activationGuard = g
-        covers.onWake = { [weak g] in g?.reclaim() }
-        watchdog = Watchdog.spawn(watching: getpid())
+        covers.onWake = { [weak g] in
+            guard let g, !g.paused else { return }
+            g.reclaim()
+        }
         #if DEBUG
         failsafe = DebugFailsafeRunner(visitStart: record.startedAt, store: store) { [weak self] in
             self?.failsafeFired()
@@ -93,6 +108,13 @@ final class VisitController {
         activationGuard?.paused = true
         covers.level = CoverController.askingLevel
         let context = LAContext()
+        authContext = context
+        Task { @MainActor [weak self, weak context] in
+            try? await Task.sleep(for: Self.authTimeout)
+            guard let self, let context, self.authContext === context else { return }
+            EscapeLog.write("The password box was open for a minute. Closed it.")
+            context.invalidate()
+        }
         Task { @MainActor in
             var ok = false
             do {
@@ -100,11 +122,14 @@ final class VisitController {
             } catch {
                 EscapeLog.write("Owner check didn't pass (\(error.localizedDescription)).")
             }
-            self.authFinished(ok)
+            self.authFinished(ok, context: context)
         }
     }
 
-    private func authFinished(_ ok: Bool) {
+    private func authFinished(_ ok: Bool, context: LAContext) {
+        // A late answer from a box that belongs to an earlier visit, or one already closed, changes nothing.
+        guard context === authContext, state == .askingOwner else { return }
+        authContext = nil
         authInFlight = false
         activationGuard?.paused = false
         covers.level = CoverController.guestLevel
@@ -140,6 +165,10 @@ final class VisitController {
         failsafe?.stop()
         failsafe = nil
         #endif
+        authContext?.invalidate()
+        authContext = nil
+        authInFlight = false
+        covers.level = CoverController.guestLevel
         activationGuard?.stop()
         activationGuard = nil
         covers.hide()
@@ -165,8 +194,9 @@ final class VisitController {
     private func contentForState() -> NSView {
         switch state {
         case .visiting:
-            if browser == nil { browser = GuestBrowser(onGiveBack: { [weak self] in self?.giveBack() }) }
-            return browser!.view
+            let b = browser ?? GuestBrowser(onGiveBack: { [weak self] in self?.giveBack() })
+            browser = b
+            return b.view
         case .askingOwner, .idle:
             return NSHostingView(rootView: UnlockView(
                 onUnlock: { [weak self] in self?.askOwner() },

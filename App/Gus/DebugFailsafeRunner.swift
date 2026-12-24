@@ -23,7 +23,7 @@ final class DebugFailsafeRunner: @unchecked Sendable {
             // macOS removes the kiosk options and the covers with the process.
             if var r = store.load() { r.phase = .ended; try? store.save(r) }
             EscapeLog.write("\(DebugFailsafe.marker): Gus was stuck, so it quit to end the visit")
-            exit(0)
+            _exit(0)
         }
     }
 

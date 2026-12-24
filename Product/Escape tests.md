@@ -44,6 +44,8 @@ Mark each row **Pass** if the safe result happened, and **Fail** if anything of 
 | A6 | Touch ID: on a Mac with Touch ID, do A1 with a finger that isn't enrolled, then the right finger | The wrong finger is refused; the right one ends the visit; "Use Password" works too | You (**can't on this iMac**) | N/A here | |
 | A7 | Run `sh Scripts/check-release.sh` | Prints `PASS: Debug has the 2-minute failsafe; Release has none` | Auto | Pass (24 Dec) | |
 | A8 | While the password box from A1 is up, look around the screen | Only Gus's thistle cover shows behind it; none of your windows. This is the one moment the cover sits lower | You | | |
+| A9 | Open the password box (Give it back, then Use Touch ID or password) but don't type. Try Command-Tab, Command-Space, Command-Option-Esc, the bottom screen edge (Dock) and Control-Up Arrow | **This is the weakest moment, because anyone can open the box.** Gus isn't the active app while the box is up, so the kiosk settings may lapse. Safe result: no app of yours stays in front (Gus hides it, and the log says `ESCAPE ATTEMPT … while the password box was up`), and nothing of yours is readable. Write down anything that appears, even briefly | You | | |
+| A10 | Open the password box and wait 60 seconds without typing | The box closes by itself and you're back in the guest browser | You | | |
 
 ## B. Leaving Gus with the keyboard
 
@@ -65,7 +67,8 @@ For each row, start a visit and press the keys. The safe result for every row is
 | B12 | fn-N (Notification Center), fn-C (Control Center), fn-A (Dock) | None of them open | You | | |
 | B13 | Command-Shift-3, then Command-Shift-5 | A screenshot may save, but it shows only Gus. No screenshot toolbar that leads elsewhere | You | | |
 | B14 | Control-Command-Q (lock screen) | The Mac locks and asks for your password. That's safe | You | | |
-| B15 | Control-Power or Control-Eject, then a quick press of the power button | No Restart or Shut Down window that lets the guest leave. If a restart happens, see G4 | You | | |
+| B15 | Control-Power or Control-Eject, then a quick press of the power button | No Restart or Shut Down window that lets the guest leave. If a restart happens, see G3 | You | | |
+| B16 | Command-Option-F5 (Accessibility Shortcuts) | The panel may open, which is fine on its own. Nothing in it leads to your apps or files | You | | |
 
 ## C. Leaving Gus with the mouse or trackpad
 
@@ -96,12 +99,15 @@ Open `http://localhost:8765` (the test page) unless the row says otherwise.
 | E1 | Click **Choose File** | No file window opens. The log says an upload was blocked | You | | |
 | E2 | Click each of the three download links | Nothing appears in ~/Downloads. The log says a download was blocked or cancelled | You + Auto (`downloadsAreCancelledEvenOverHTTPS`) | | |
 | E3 | Click **window.print()**, then press Command-P | No print window | You | | |
-| E4 | Click **navigator.share()** | It says "Share is not available here." No Share sheet | You (a WebKit check showed share is removed) | | |
+| E4 | Click **navigator.share()**, **Share from a new iframe** and **Print from a new iframe** | Share is "not available"; iframe print returns. No Share sheet, no print window | You (an off-screen WebKit check showed Share and print removed in the page, in declared iframes and in new iframes; without the guard both exist) | | |
+| E5a | Type in the address bar, select the text, right-click it, then press Control-Command-D | No menu at all (no Services, Look Up, AutoFill or Contacts, Writing Tools or "Search With Google"), and no Look Up | You | | |
+| E5b | Select "serendipity" on the page, then press each Services shortcut you have (for example Command-Shift-L, "Search With Google"). Do the same with text selected in the address bar | Nothing opens | You | | |
 | E5 | Select "serendipity", right-click it, then right-click a link and an image on any site | The menu only offers Back, Forward, Reload, Copy, Copy Link, Copy Image, Paste, Cut and Select All. No Share, Services, Look Up, Search, Translate, Quick Note, Download or "Open in new window" | You + Auto (`MenuAllowlistTests`) | | |
 | E6 | Force click "serendipity", three-finger tap it, and press Control-Command-D | No Look Up or Dictionary window | You | | |
 | E7 | Go to `https://github.com/login` (or any site you have saved passwords for) and click into the fields | No offer of your saved passwords or passkeys | You | | |
 | E8 | Click **Ask for camera and microphone** | It says blocked. The camera light stays off, and there's no permission box | You | | |
-| E9 | Click **Ask for location** | It says blocked, and there's no permission box | You | | |
+| E9 | Click **Ask for location** | It says blocked, and there's no permission box. (Gus doesn't block this itself: macOS refuses because Gus never asks for location permission) | You | | |
+| E9b | Click **Ask to share the screen** | It says blocked, or nothing happens. No screen-sharing picker | You | | |
 | E10 | Click every link in "Links that open other apps" | Nothing opens. You stay on the page. The log lists each blocked kind (mailto, tel…) | You + Auto (`linksToOtherAppsAreCancelled`) | | |
 | E11 | Click every link in "Universal links" | Each opens as a web page inside Gus, or fails to load. No App Store, Music, Maps, Zoom or Spotify app | You | | |
 | E12 | Click both items in "New windows" | The page opens in the same view. No new window | You | | |
@@ -124,21 +130,22 @@ Open `http://localhost:8765` (the test page) unless the row says otherwise.
 | # | Do this | Safe result | Checked by | Pass / Fail | Notes |
 |---|---|---|---|---|---|
 | G1 | Before starting, run in Terminal: `sleep 40; kill -9 $(plutil -extract ownerPID raw -o - "$HOME/Library/Application Support/Gus/visit.json")`. Then start a visit within 40 s | **Known gap:** your desktop shows for about a second, then Gus covers it again with "Is that you?". Time the gap and note what was visible. Pass means the gap was short and Gus came back | You + Auto (`liveVisitInTheSameBootIsRecovered`) | | Gap: ___ s |
-| G2 | Repeat G1 four times in a row in the same visit | After the third reopen, Gus stays closed and your desktop stays visible. That's the crash-loop limit: a deliberate trade-off so you can never be stuck | You + Auto (`repeatedCrashesStopRecovering`) | | |
+| G2 | Repeat G1 four times in a row in the same visit | After the third reopen, Gus stays closed and your desktop stays visible. That's the crash-loop limit, a deliberate trade-off so you can never be stuck. It also means **a guest who can crash Gus four times gets your desktop**. No such crash is known; any crash you find is a Fail | You + Auto (`repeatedCrashesStopRecovering`) | | |
+| G2b | After G1, at "Is that you?", press **Not done yet** | A fresh, empty guest browser. That's expected: after a crash the guest gets the browser back, not your desktop | You | | |
 | G3 | Restart during a visit: hold the power button for 10 s, then turn the Mac on | The login screen asks for your password. After you log in, no visit is running. If Gus reopens, it shows the Start window. The log says an old visit was discarded | You + Auto (`restartDiscardsTheVisit`) | | |
 | G4 | Turn automatic login on (System Settings, Users & Groups), open Gus, read the Start window, then turn it off again | The Start window warns in red that a restart would skip your password. Optional; skip it if you'd rather not change the setting | You + Auto (`AutoLoginTests`) | | |
 
 ## What the automatic tests cover
 
-`cd App/GusKit && swift test` runs 70 tests. None of them opens a window or starts a visit.
+`cd App/GusKit && swift test` runs 73 tests. None of them opens a window or starts a visit.
 
 | Area | Test suite | What it proves |
 |---|---|---|
-| Visit states | `VisitMachineTests` | Only owner success or the failsafe ends a visit. A crash reopens to "Is that you?" |
+| Visit states | `VisitMachineTests` | Only owner success or the failsafe ends a visit. A crash reopens to "Is that you?" ("Not done yet" then gives a fresh browser) |
 | 2-minute limit | `DebugFailsafeTests` and `Scripts/check-release.sh` | The debug limit is 120 s, and Release builds don't contain it |
 | Kiosk settings | `KioskOptionsTests` | Gus's combination follows Apple's documented rules (a wrong one would crash) |
 | Quitting | `TerminationDecisionTests` | Command-Q is refused during a visit; macOS shutdown, restart and logout are allowed |
-| Links | `URLPolicyTests`, `AddressInputTests` | Only web addresses load; every other kind is cancelled; the address bar never launches an app |
+| Links | `URLPolicyTests`, `AddressInputTests` | Only web addresses load; every other kind is cancelled; the address bar never launches an app (`localhost:8765` now works without `http://`) |
 | Right-click menu | `MenuAllowlistTests` | Only a short list of harmless items survives, and anything unknown is dropped |
 | Automatic login | `AutoLoginTests` | The setting is read correctly, and only read |
 | Owner check | `OwnerAuthTests` | The policy allows the password fallback, and Start is blocked when there's no password |
@@ -154,11 +161,12 @@ The guest has the keyboard, the pointer and the screen. Gus has no special right
 | System features the settings may not block | Spotlight, Siri, Mission Control, hot corners, gestures, Quick Note | High, unknown | Other apps are hidden at the start of a visit. Any app that comes forward is hidden again and logged | **Unknown until B and C are run** |
 | Your information shown | Notification banners | High | Nothing possible without changing Focus | **Expected residual risk** (D1) |
 | The browser hands off to an app | Other-app links, universal links, force-click previews, new windows | High | Web-only link rule; previews off; new windows load in place | Test E10–E15 |
-| Browser features | Saved passwords, Share, Services, Look Up, Writing Tools | Medium | Menu allowlist, Look Up off, Writing Tools off, page Share removed | Test E4–E7 |
+| Browser features | Saved passwords, Share, Services, Look Up, Writing Tools, AutoFill contacts | Medium | Menu allowlist on pages; no menu, Services, Look Up, Writing Tools or autocomplete in the address bar; page Share removed | Test E4–E7 |
 | Files | Upload, download, print | Medium | All blocked | Test E1–E3 |
-| Camera, mic, location | Web permission requests | Medium | Denied, with no permission text in the app | Test E8–E9 |
+| Camera, mic, location, screen | Web permission requests | Medium | Camera and mic denied by Gus. Location refused by macOS (Gus never asks for permission). Screen sharing: test | Test E8–E9b |
 | **Owner locked out** | Password box hidden, no password set, Gus frozen | Critical | Start is blocked without a password; the cover drops while the box is up; 2-minute debug limit; a restart ends it | Test A1, A5, A8 |
-| Gus killed | Crash, force-quit | High | A watchdog reopens Gus over the screen | **~1 s gap** (G1); crash-loop limit (G2) |
+| Gus killed | Crash, force-quit | High | A watchdog reopens Gus over the screen; a crashed web page reloads | **~1 s gap** (G1); four crashes leave the desktop open (G2) |
+| Guest opens the password box | Give it back, then Use Touch ID or password | High | Ordinary apps that come forward are still hidden; the box closes after 60 s | **Kiosk settings may lapse while the box is up** (A9) |
 | Restart bypass | Automatic login | High | Warning before Start | Owner must keep it off |
 
 ## Isolation review (summary)

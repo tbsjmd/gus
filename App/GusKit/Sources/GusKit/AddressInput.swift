@@ -11,6 +11,11 @@ public enum AddressInput {
            scheme == "http" || scheme == "https", url.host != nil {
             return url
         }
+        if let m = t.wholeMatch(of: /(localhost|[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+):\d{1,5}(?:\/\S*)?/) {
+            let host = String(m.output.1)
+            let scheme = (host == "localhost" || host == "127.0.0.1") ? "http" : "https"
+            if let url = URL(string: scheme + "://" + t), url.host != nil { return url }
+        }
         let looksLikeDomain = !t.contains(where: \.isWhitespace) && t.contains(".") && !t.contains(":")
         if looksLikeDomain, let url = URL(string: "https://" + t), url.host != nil {
             return url

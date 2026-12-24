@@ -17,7 +17,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         switch RecoveryDecision.decide(record: record, currentBoot: BootSession.current(), now: Date(),
                                        debugLimit: Watchdog.debugLimit) {
         case .recover:
-            visit.recover(from: record!)
+            if let record { visit.recover(from: record) } else { showStart() }
         case .discard:
             store.delete()
             EscapeLog.write("Found an old visit (from before a restart, ended, or past its limit). Discarded it.")
@@ -49,7 +49,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func stateChanged(_ state: VisitState) {
         quitItem?.isHidden = state != .idle
-        quitItem?.isEnabled = state == .idle
         if state == .idle {
             showStart()
         } else {
