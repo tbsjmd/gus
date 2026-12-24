@@ -12,6 +12,8 @@ public enum VisitEvent: Equatable, Sendable {
     case authFailed
     case notDoneYet
     case failsafeFired
+    /// Gus relaunched after dying mid-visit.
+    case recovered
 }
 
 public enum VisitMachine {
@@ -19,6 +21,7 @@ public enum VisitMachine {
         switch (state, event) {
         case (_, .failsafeFired): return .idle
         case (.idle, .start): return .visiting
+        case (.idle, .recovered): return .askingOwner
         case (.visiting, .giveBack): return .askingOwner
         case (.askingOwner, .authSucceeded): return .idle
         case (.askingOwner, .authFailed), (.askingOwner, .notDoneYet): return .visiting

@@ -41,6 +41,22 @@ struct VisitRecordTests {
                                         now: start.addingTimeInterval(119), debugLimit: 120) == .recover)
     }
 
+    @Test func repeatedCrashesStopRecovering() {
+        var r = record()
+        r.recoveries = RecoveryDecision.maxRecoveries - 1
+        #expect(RecoveryDecision.decide(record: r, currentBoot: "boot-A", now: start, debugLimit: nil) == .recover)
+        r.recoveries = RecoveryDecision.maxRecoveries
+        #expect(RecoveryDecision.decide(record: r, currentBoot: "boot-A", now: start, debugLimit: nil) == .discard)
+    }
+
+    @Test func maxRecoveriesIsThree() {
+        #expect(RecoveryDecision.maxRecoveries == 3)
+    }
+
+    @Test func newRecordHasNoRecoveries() {
+        #expect(record().recoveries == 0)
+    }
+
     @Test func storeRoundTripsAndDeletes() throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("gus-\(UUID())")
         defer { try? FileManager.default.removeItem(at: dir) }

@@ -34,12 +34,21 @@ struct VisitMachineTests {
     }
 
     @Test func guestEventsNeverReachIdle() {
-        let guestEvents: [VisitEvent] = [.start, .giveBack, .authFailed, .notDoneYet]
+        let guestEvents: [VisitEvent] = [.start, .giveBack, .authFailed, .notDoneYet, .recovered]
         for from in [VisitState.visiting, .askingOwner] {
             for event in guestEvents {
                 #expect(VisitMachine.next(from, event) != .idle, "\(from) + \(event)")
             }
         }
+    }
+
+    @Test func recoveredVisitWaitsForTheOwner() {
+        // After a crash, Gus covers the screen and waits for the owner; the guest doesn't get the browser back.
+        #expect(VisitMachine.next(.idle, .recovered) == .askingOwner)
+    }
+
+    @Test func recoveredDuringAVisitChangesNothing() {
+        #expect(VisitMachine.next(.visiting, .recovered) == .visiting)
     }
 
     @Test func startWhileIdleOnlyAndGiveBackWhileIdleIsIgnored() {

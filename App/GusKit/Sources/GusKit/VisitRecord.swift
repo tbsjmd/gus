@@ -3,7 +3,7 @@ import Foundation
 
 /// Saved while a visit runs so a relaunched Gus knows to cover the screen again.
 /// File: ~/Library/Application Support/Gus/visit.json, for example
-/// {"startedAt":"2027-01-01T12:00:00Z","bootSessionID":"…","ownerPID":123,"phase":"visiting"}
+/// {"startedAt":"2027-01-01T12:00:00Z","bootSessionID":"…","ownerPID":123,"phase":"visiting","recoveries":0}
 public struct VisitRecord: Codable, Equatable, Sendable {
     public enum Phase: String, Codable, Sendable { case visiting, ended }
 
@@ -11,12 +11,15 @@ public struct VisitRecord: Codable, Equatable, Sendable {
     public var bootSessionID: String
     public var ownerPID: Int32
     public var phase: Phase
+    /// How many times Gus has relaunched into this visit after dying.
+    public var recoveries: Int
 
-    public init(startedAt: Date, bootSessionID: String, ownerPID: Int32, phase: Phase) {
+    public init(startedAt: Date, bootSessionID: String, ownerPID: Int32, phase: Phase, recoveries: Int = 0) {
         self.startedAt = startedAt
         self.bootSessionID = bootSessionID
         self.ownerPID = ownerPID
         self.phase = phase
+        self.recoveries = recoveries
     }
 }
 
@@ -25,11 +28,15 @@ public enum RecoveryDecision: Equatable, Sendable {
     case recover
     case discard
 
+    /// Stops a crash loop: after this many relaunches the visit is given up.
+    public static let maxRecoveries = 3
+
     /// A restart always ends a visit: a record from another boot is thrown away.
     public static func decide(record: VisitRecord?, currentBoot: String?, now: Date,
                               debugLimit: TimeInterval?) -> RecoveryDecision {
         guard let record else { return .none }
         guard record.phase == .visiting, let currentBoot, record.bootSessionID == currentBoot else { return .discard }
+        if record.recoveries >= maxRecoveries { return .discard }
         if let debugLimit, now.timeIntervalSince(record.startedAt) >= debugLimit { return .discard }
         return .recover
     }
