@@ -8,7 +8,7 @@ Status: planned and branded. No app code yet. The next step is a throwaway test 
 
 | Folder | What's inside |
 | --- | --- |
-| `Product` | The full plan, as a PDF and as Markdown |
+| `Product` | The full plan, as a PDF and as Markdown, plus `Escape tests.md` (the hand checklist) and its test page |
 | `Brand` | Brand guide, color files for web and Swift, and pictures of every board |
 | `Assets` | Mascot, app icon, menu bar icon, wordmark, guests and fonts |
 | `Prototypes` | The website and the clickable handover; open either file in a browser |

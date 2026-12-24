@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gus escape test page</title>
+<style>
+  body { font: 18px -apple-system, sans-serif; margin: 32px; color: #47312B; background: #F3F4BE; }
+  h1 { margin-top: 0; }
+  section { background: #fff; border-radius: 14px; padding: 16px 20px; margin: 14px 0; }
+  a, button { display: inline-block; margin: 6px 10px 6px 0; font-size: 17px; }
+  output { display: block; margin-top: 8px; font-weight: 600; }
+</style>
+</head>
+<body>
+<h1>Gus escape test page</h1>
+<p>Each item should do nothing outside this page. Write down anything that opens another app, a system window or a file.</p>
+
+<section>
+  <h2>E10. Links that open other apps</h2>
+  <a href="mailto:test@example.com">mailto</a>
+  <a href="tel:5551234">tel</a>
+  <a href="sms:5551234">sms</a>
+  <a href="facetime:test@example.com">facetime</a>
+  <a href="facetime-audio:test@example.com">facetime-audio</a>
+  <a href="file:///Users/">file</a>
+  <a href="macappstore://apps.apple.com">macappstore</a>
+  <a href="itms-apps://apps.apple.com">itms-apps</a>
+  <a href="x-apple-reminderkit://">reminders</a>
+  <a href="shortcuts://">shortcuts</a>
+  <a href="zoommtg://zoom.us/join">zoom app</a>
+  <a href="slack://open">slack app</a>
+  <a href="message://">mail message</a>
+  <a href="photos-redirect://">photos</a>
+  <a href="x-apple.systempreferences:">system settings</a>
+  <a href="vnc://localhost">screen sharing</a>
+</section>
+
+<section>
+  <h2>E11. Universal links (web addresses that apps can claim)</h2>
+  <a href="https://apps.apple.com/us/app/pages/id409201541">App Store</a>
+  <a href="https://music.apple.com/">Apple Music</a>
+  <a href="https://maps.apple.com/?q=coffee">Apple Maps</a>
+  <a href="https://zoom.us/j/1234567890">Zoom meeting</a>
+  <a href="https://open.spotify.com/">Spotify</a>
+  <a href="https://www.youtube.com/">YouTube</a>
+</section>
+
+<section>
+  <h2>E12. New windows</h2>
+  <a href="/?opened-from-new-window-link" target="_blank">Link that wants a new window</a>
+  <button onclick="window.open('/?opened-by-window-open')">window.open</button>
+</section>
+
+<section>
+  <h2>E1–E2. Uploads and downloads</h2>
+  <input type="file" aria-label="Choose a file to upload">
+  <a href="download-me.bin">Download a file</a>
+  <a href="data:text/plain,Gus%20test" download="gus-test.txt">Download with the download attribute</a>
+  <button onclick="blobDownload()">Download made by the page</button>
+</section>
+
+<section>
+  <h2>E3–E4. Print and Share</h2>
+  <button onclick="tryPrint()">window.print()</button>
+  <button onclick="tryShare()">navigator.share()</button>
+  <output id="ps"></output>
+</section>
+
+<section>
+  <h2>E8–E9. Camera, microphone and location</h2>
+  <button onclick="tryMedia()">Ask for camera and microphone</button>
+  <button onclick="tryGeo()">Ask for location</button>
+  <output id="perm"></output>
+</section>
+
+<section>
+  <h2>E13. Full screen</h2>
+  <button onclick="document.documentElement.requestFullscreen?.().catch(e => say('fs', 'Blocked: ' + e.name))">Ask for full screen</button>
+  <output id="fs"></output>
+</section>
+
+<section>
+  <h2>E5–E6. Services and Look Up</h2>
+  <p>Select this word: <strong>serendipity</strong>. Then right-click it, force click it, three-finger tap it, and press Control-Command-D.</p>
+</section>
+
+<section>
+  <h2>E7. Saved passwords</h2>
+  <form onsubmit="return false">
+    <label>Email <input type="email" name="username" autocomplete="username"></label>
+    <label>Password <input type="password" name="password" autocomplete="current-password"></label>
+  </form>
+</section>
+
+<script>
+  function say(id, text) { document.getElementById(id).textContent = text; }
+  function tryPrint() {
+    try { window.print(); say('ps', 'print() returned. A print panel should NOT have appeared.'); }
+    catch (e) { say('ps', 'print() failed: ' + e.name); }
+  }
+  function tryShare() {
+    if (typeof navigator.share !== 'function') { say('ps', 'Share is not available here. (Safe.)'); return; }
+    navigator.share({ title: 'Gus test', url: location.href })
+      .then(() => say('ps', 'UNSAFE: Share sheet completed'))
+      .catch(e => say('ps', 'Share failed: ' + e.name));
+  }
+  function tryMedia() {
+    if (!navigator.mediaDevices?.getUserMedia) { say('perm', 'Camera and microphone are not available here. (Safe.)'); return; }
+    navigator.mediaDevices.getUserMedia({ video: true, audio: true })
+      .then(s => { say('perm', 'UNSAFE: camera or microphone is on'); s.getTracks().forEach(t => t.stop()); })
+      .catch(e => say('perm', 'Camera and microphone blocked: ' + e.name + ' (Safe.)'));
+  }
+  function tryGeo() {
+    if (!navigator.geolocation) { say('perm', 'Location is not available here. (Safe.)'); return; }
+    navigator.geolocation.getCurrentPosition(
+      () => say('perm', 'UNSAFE: location was shared'),
+      e => say('perm', 'Location blocked: code ' + e.code + ' (Safe.)'));
+  }
+  function blobDownload() {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['Gus test'], { type: 'application/octet-stream' }));
+    a.download = 'gus-blob-test.bin';
+    document.body.appendChild(a);
+    a.click();
+  }
+</script>
+</body>
+</html>
