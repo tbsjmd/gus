@@ -1,0 +1,9 @@
+:root {
+  --gus-thistle: #DBD0EE; /* Main ground */
+  --gus-paprika: #DC5126; /* Gus, and only Gus */
+  --gus-mocha: #47312B; /* Text and buttons */
+  --gus-cream: #F3F4BE; /* Light ground, and text on mocha */
+  --gus-pink: #EDA4B5; /* Guests and accents */
+  --gus-paprika-shade: #C5421B; /* Shadow on Gus */
+  --gus-eyes: #2A1712;
+}

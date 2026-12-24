@@ -1,0 +1,30 @@
+{
+  "thistle": {
+    "hex": "#DBD0EE",
+    "use": "Main ground"
+  },
+  "paprika": {
+    "hex": "#DC5126",
+    "use": "Gus, and only Gus"
+  },
+  "mocha": {
+    "hex": "#47312B",
+    "use": "Text and buttons"
+  },
+  "cream": {
+    "hex": "#F3F4BE",
+    "use": "Light ground, and text on mocha"
+  },
+  "pink": {
+    "hex": "#EDA4B5",
+    "use": "Guests and accents"
+  },
+  "paprika-shade": {
+    "hex": "#C5421B",
+    "use": "Shadow on Gus"
+  },
+  "eyes": {
+    "hex": "#2A1712",
+    "use": "Gus's eyes"
+  }
+}
