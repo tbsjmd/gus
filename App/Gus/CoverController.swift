@@ -35,17 +35,49 @@ final class CoverController: NSObject {
     private var mainContent: NSView = NSView()
     private var observing = false
 
+    /// Covers every display at once.
     func show(_ content: NSView) {
         mainContent = content
         startObserving()
         rebuild()
     }
 
-    func setContent(_ content: NSView) {
-        mainContent = content
-        if let first = windows.first {
-            first.contentView = content
-            first.makeKeyAndOrderFront(nil)
+    /// Covers every display with a circle that grows from `center`, which is measured across all of them.
+    /// `done` is called when nothing shows through any more.
+    func open(_ content: NSView, from center: NSPoint, calm: Bool, done: @escaping @MainActor () -> Void) {
+        show(content)
+        for (i, w) in windows.enumerated() {
+            // Until the circle is fully open the window is partly see-through. It still catches every click.
+            w.isOpaque = false
+            w.backgroundColor = .clear
+            w.ignoresMouseEvents = false
+            (w.contentView as? CoverRoot)?.open(from: w.convertPoint(fromScreen: center), calm: calm) { [weak w] in
+                w?.isOpaque = true
+                w?.backgroundColor = NSColor(Color.gusThistle)
+                if i == 0 { done() }
+            }
+        }
+    }
+
+    /// The visit is over and the owner is back. The covers stay up a moment longer to say goodbye, above the menu
+    /// bar and Dock but below anything macOS needs to ask. `level` doesn't change, so the next visit starts at its own.
+    func letGo() {
+        stopObserving()
+        windows.forEach { $0.level = .statusBar }
+    }
+
+    func close(onto center: NSPoint, calm: Bool) {
+        let closing = windows
+        windows = []
+        for w in closing {
+            w.isOpaque = false
+            w.backgroundColor = .clear
+            w.ignoresMouseEvents = true
+            (w.contentView as? CoverRoot)?.close(onto: w.convertPoint(fromScreen: center), calm: calm)
+        }
+        Task {
+            try? await Task.sleep(for: .seconds(CoverRoot.closing + 0.05))
+            closing.forEach { $0.contentView = NSView(); $0.orderOut(nil) }
         }
     }
 
@@ -71,7 +103,8 @@ final class CoverController: NSObject {
             w.backgroundColor = NSColor(Color.gusThistle)
             w.hasShadow = false
             w.isMovable = false
-            w.contentView = index == 0 ? mainContent : NSHostingView(rootView: PlainCoverView())
+            w.appearance = NSAppearance(named: .aqua)
+            w.contentView = CoverRoot(index == 0 ? mainContent : NSHostingView(rootView: PlainCoverView()), frame: screen.frame)
             w.orderFrontRegardless()
             return w
         }
@@ -134,7 +167,7 @@ final class CoverController: NSObject {
 struct PlainCoverView: View {
     var body: some View {
         Text("Gus is sitting on everything else.")
-            .font(.title2)
+            .font(Brand.font(26, .bold))
             .foregroundStyle(Color.gusMocha)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Color.gusThistle)

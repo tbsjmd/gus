@@ -37,7 +37,7 @@ for ARCH in $ARCHS; do
 done
 lipo -create $BINARIES -output "$APP/Contents/MacOS/Gus"
 
-cp App/Gus/Gus.icns "$APP/Contents/Resources/"
+cp App/Gus/Gus.icns App/Gus/Resources/* "$APP/Contents/Resources/"
 # The same values Xcode generates from the project's build settings.
 cat > "$APP/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>

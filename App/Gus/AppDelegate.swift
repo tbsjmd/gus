@@ -4,13 +4,24 @@ import SwiftUI
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    private let visit = VisitController()
+    private let gus = Gus()
+    private lazy var visit = VisitController(gus: gus)
+    private let startModel = StartModel()
+    private lazy var startStage = StageView(gus: gus, scene: StartScreen.scene(awake: false, reading: false))
     private var startWindow: NSWindow?
     private var quitItem: NSMenuItem?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         buildMenu()
         visit.onStateChange = { [weak self] state in self?.stateChanged(state) }
+        visit.onCovered = { [weak self] in self?.startWindow?.orderOut(nil) }
+        visit.onGoodbyeOver = { [weak self] in
+            guard let self else { return nil }
+            showStart()
+            let middle = startStage.shot.middle
+            return NSPoint(x: middle.x, y: middle.y)
+        }
+        startModel.onStart = { [weak self] in self?.visit.start() }
 
         let store = VisitRecordStore.standard
         let record = store.load()
@@ -49,33 +60,41 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        if !visit.isActive { showStart() }
+        if !visit.isActive, !visit.isSayingGoodbye { showStart() }
         return true
     }
 
     private func stateChanged(_ state: VisitState) {
         quitItem?.isHidden = state != .idle
-        if state == .idle {
-            showStart()
-        } else {
-            startWindow?.orderOut(nil)
-        }
+        if state == .idle, !visit.isSayingGoodbye { showStart() }
     }
 
     private func showStart() {
-        let view = StartView(autoLogin: AutoLogin.read(), ownerAuth: OwnerAuth.checkNow()) { [weak self] in
-            self?.visit.start()
-        }
-        let window = startWindow ?? NSWindow(contentRect: .zero, styleMask: [.titled, .closable, .miniaturizable],
-                                             backing: .buffered, defer: false)
-        window.title = "Gus"
-        window.isReleasedWhenClosed = false
-        window.contentView = NSHostingView(rootView: view)
-        window.setContentSize(window.contentView!.fittingSize)
-        window.center()
+        startModel.refresh()
+        let window = startWindow ?? makeStartWindow()
         startWindow = window
         NSApp.activate()
         window.makeKeyAndOrderFront(nil)
+        window.contentView?.layoutSubtreeIfNeeded()
+        gus.move(to: startStage, cut: true)
+        if gus.body.destination == .floor { gus.hop(to: .pile) }
+        startStage.drawNow()
+        visit.prepare()
+    }
+
+    private func makeStartWindow() -> NSWindow {
+        let window = NSWindow(contentRect: NSRect(origin: .zero, size: StartScreen.size),
+                              styleMask: [.titled, .closable, .miniaturizable, .fullSizeContentView], backing: .buffered, defer: false)
+        window.title = "Gus"
+        window.titleVisibility = .hidden
+        window.titlebarAppearsTransparent = true
+        window.appearance = NSAppearance(named: .aqua)
+        window.backgroundColor = NSColor(Color.gusThistle)
+        window.isReleasedWhenClosed = false
+        window.contentView = NSHostingView(rootView: StartScreen(model: startModel, gus: gus, stage: startStage))
+        window.setContentSize(StartScreen.size)
+        window.center()
+        return window
     }
 
     private func buildMenu() {

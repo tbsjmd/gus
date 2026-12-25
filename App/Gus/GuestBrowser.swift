@@ -1,5 +1,6 @@
 import AppKit
 import GusKit
+import SwiftUI
 import WebKit
 
 /// The web view with the parts that could reach the owner's Mac taken out.
@@ -40,6 +41,7 @@ final class GuardedFieldEditor: NSTextView {
         isAutomaticTextReplacementEnabled = false
         isAutomaticSpellingCorrectionEnabled = false
         isContinuousSpellCheckingEnabled = false
+        insertionPointColor = NSColor(Color.gusMocha)
     }
 
     required init?(coder: NSCoder) { fatalError("not used") }
@@ -50,18 +52,42 @@ final class GuardedFieldEditor: NSTextView {
                                  returnType: NSPasteboard.PasteboardType?) -> Any? { nil }
 }
 
-/// Phase 1's plain browser: back, reload, an address field and Give it back.
+/// The rounded corners round the page.
+private final class PageView: NSView {
+    init(_ web: NSView) {
+        super.init(frame: .zero)
+        wantsLayer = true
+        layer?.cornerRadius = 18
+        layer?.cornerCurve = .continuous
+        layer?.masksToBounds = true
+        layer?.backgroundColor = .white
+        web.autoresizingMask = [.width, .height]
+        addSubview(web)
+    }
+
+    required init?(coder: NSCoder) { fatalError("not used") }
+}
+
+/// The guest's browser: a page, an address field, back, and reload. VisitScreen lays them out.
 /// A new, memory-only data store for every visit; nothing is written to disk.
 @MainActor
-final class GuestBrowser: NSObject, WKNavigationDelegate, WKUIDelegate {
-    let view: NSView
+final class GuestBrowser: NSObject, ObservableObject, WKNavigationDelegate, WKUIDelegate {
+    let page: NSView
+    let address = NSTextField()
+    /// True while the guest is on "Where to?", with no page open.
+    @Published private(set) var isHome = true
+    @Published private(set) var canGoBack = false
+    @Published private(set) var isLoading = false
+    @Published private(set) var progress = 0.0
+    /// Why a page didn't open, for a few seconds.
+    @Published private(set) var note: String?
+    private var clearNote: Task<Void, Never>?
     private let webView: GuestWebView
-    private let address = NSTextField()
     private var recentCrashes: [Date] = []
     /// False if WebKit refused the block list. Nothing loads until this is true.
     private let blockListReady: Task<Bool, Never>
 
-    init(onGiveBack: @escaping () -> Void) {
+    override init() {
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .nonPersistent()
         config.writingToolsBehavior = .none
@@ -89,29 +115,20 @@ final class GuestBrowser: NSObject, WKNavigationDelegate, WKUIDelegate {
         webView.allowsLinkPreview = false
         webView.allowsMagnification = true
 
-        let back = NSButton(title: "Back", target: nil, action: #selector(WKWebView.goBack(_:)))
-        back.target = webView
-        let reload = NSButton(title: "Reload", target: nil, action: #selector(WKWebView.reload(_:)))
-        reload.target = webView
-        let giveBack = ClosureButton(title: "Give it back", action: onGiveBack)
-        giveBack.keyEquivalent = ""
-        address.placeholderString = "Search or type an address"
         address.setAccessibilityLabel("Search or type an address")
         address.isAutomaticTextCompletionEnabled = false
-        let bar = NSStackView(views: [back, reload, address, giveBack])
-        bar.orientation = .horizontal
-        bar.spacing = 8
-        bar.edgeInsets = NSEdgeInsets(top: 10, left: 12, bottom: 10, right: 12)
-        address.setContentHuggingPriority(.defaultLow, for: .horizontal)
-
-        let stack = NSStackView(views: [bar, webView])
-        stack.orientation = .vertical
-        stack.spacing = 0
-        stack.alignment = .leading
-        bar.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
-        webView.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
-        view = stack
+        address.isBordered = false
+        address.drawsBackground = false
+        address.focusRingType = .none
+        address.font = Brand.nsFont(19)
+        address.textColor = NSColor(Color.gusMocha)
+        address.usesSingleLineMode = true
+        address.cell?.isScrollable = true
+        page = PageView(webView)
         super.init()
+        webView.publisher(for: \.canGoBack).assign(to: &$canGoBack)
+        webView.publisher(for: \.isLoading).assign(to: &$isLoading)
+        webView.publisher(for: \.estimatedProgress).assign(to: &$progress)
         webView.navigationDelegate = self
         webView.uiDelegate = self
         address.target = self
@@ -128,8 +145,19 @@ final class GuestBrowser: NSObject, WKNavigationDelegate, WKUIDelegate {
         })();
         """
 
-    func focusAddress() {
-        view.window?.makeFirstResponder(address)
+    /// Puts the guest's typing where they'd expect it.
+    func focus() {
+        address.window?.makeFirstResponder(isHome ? address : webView)
+    }
+
+    /// While Gus is asking for the owner, nothing they type may reach the page.
+    func letGo() {
+        page.window?.makeFirstResponder(nil)
+    }
+
+    func back() { webView.goBack() }
+    func reloadOrStop() {
+        if isLoading { webView.stopLoading() } else { webView.reload() }
     }
 
     func tearDown() {
@@ -139,11 +167,28 @@ final class GuestBrowser: NSObject, WKNavigationDelegate, WKUIDelegate {
         webView.loadHTMLString("", baseURL: nil)
     }
 
-    @objc private func go() {
+    @objc func go() {
         guard let url = AddressInput.destination(for: address.stringValue) else { return }
+        note = nil
+        isHome = false
+        focus()
         Task {
-            guard await blockListReady.value else { return }
+            guard await blockListReady.value else { return didNotOpen("The browser can’t open pages right now.") }
             webView.load(URLRequest(url: url))
+        }
+    }
+
+    /// Says why, and goes back to "Where to?" if there's no earlier page to stay on.
+    private func didNotOpen(_ why: String) {
+        note = why
+        if webView.backForwardList.currentItem == nil {
+            isHome = true
+            focus()
+        }
+        clearNote?.cancel()
+        clearNote = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(6))
+            if !Task.isCancelled { self?.note = nil }
         }
     }
 
@@ -186,6 +231,7 @@ final class GuestBrowser: NSObject, WKNavigationDelegate, WKUIDelegate {
         if recentCrashes.count > 2 {
             EscapeLog.write("The page kept stopping. Showed a blank page instead.")
             webView.loadHTMLString("", baseURL: nil)
+            didNotOpen("That page kept stopping, so Gus closed it.")
         } else {
             EscapeLog.write("The page stopped working. Reloaded it.")
             webView.reload()
@@ -193,7 +239,19 @@ final class GuestBrowser: NSObject, WKNavigationDelegate, WKUIDelegate {
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        if let url = webView.url, url.scheme != "about" { address.stringValue = url.absoluteString }
+        // Not while the guest is typing the next one.
+        if let url = webView.url, url.scheme != "about", address.currentEditor() == nil { address.stringValue = url.absoluteString }
+    }
+
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: any Error) {
+        let e = error as NSError
+        if e.domain == NSURLErrorDomain, e.code == NSURLErrorCancelled {  // stopped, or another page was asked for first
+            if !webView.isLoading, webView.backForwardList.currentItem == nil { isHome = true; focus() }
+        } else if e.domain == "WebKitErrorDomain" {
+            didNotOpen("Gus doesn’t open downloads or links to other apps.")
+        } else {
+            didNotOpen("That page didn’t open. Check the address or the Wi-Fi, then try again.")
+        }
     }
 
     // MARK: UI
@@ -218,19 +276,4 @@ final class GuestBrowser: NSObject, WKNavigationDelegate, WKUIDelegate {
         EscapeLog.write("Denied a camera or microphone request in the browser.")
         return .deny
     }
-}
-
-final class ClosureButton: NSButton {
-    private var handler: (() -> Void)?
-
-    convenience init(title: String, action: @escaping () -> Void) {
-        self.init(frame: .zero)
-        self.title = title
-        bezelStyle = .push
-        handler = action
-        target = self
-        self.action = #selector(fire)
-    }
-
-    @objc private func fire() { handler?() }
 }
