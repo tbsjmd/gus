@@ -6,18 +6,16 @@ set -eu
 cd "$(dirname "$0")/.."
 DD=build/release-check
 
-build() {
-    xcodebuild -project App/Gus.xcodeproj -scheme Gus -configuration "$1" -derivedDataPath "$DD" build -quiet
-}
-
 contains_failsafe() {
     grep -rqa -e GUS_DEBUG_FAILSAFE -e DebugFailsafe "$1"
 }
 
-build Debug
-build Release
-DEBUG_APP="$DD/Build/Products/Debug/Gus.app"
-RELEASE_APP="$DD/Build/Products/Release/Gus.app"
+sh Scripts/build.sh Debug "$DD/Debug" & DEBUG_BUILD=$!
+sh Scripts/build.sh Release "$DD/Release" & RELEASE_BUILD=$!
+wait "$DEBUG_BUILD"
+wait "$RELEASE_BUILD"
+DEBUG_APP="$DD/Debug/Gus.app"
+RELEASE_APP="$DD/Release/Gus.app"
 
 if ! contains_failsafe "$DEBUG_APP"; then
     echo "FAIL: the Debug build has no failsafe, so this check can't be trusted"
