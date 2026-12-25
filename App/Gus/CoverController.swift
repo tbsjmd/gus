@@ -1,4 +1,5 @@
 import AppKit
+import GusKit
 import SwiftUI
 
 final class CoverWindow: NSWindow {
@@ -18,7 +19,12 @@ final class CoverController: NSObject {
     /// While the guest is using the Mac.
     static let guestLevel = NSWindow.Level.screenSaver
     /// Only while the Touch ID or password box is up, so that box can't end up hidden behind the cover.
+    #if DEBUG
+    /// The Start window's test picker changes this. It goes back to today's level each time Gus opens.
+    static var askingLevel = NSWindow.Level(rawValue: AskingLevel.today.rawValue)
+    #else
     static let askingLevel = NSWindow.Level.normal
+    #endif
 
     var onWake: (() -> Void)?
     var level: NSWindow.Level = guestLevel {
@@ -71,6 +77,24 @@ final class CoverController: NSObject {
         }
         windows.first?.makeKeyAndOrderFront(nil)
     }
+
+    #if DEBUG
+    /// Writes down which windows are above the cover, and which system windows are under it. App names, levels and
+    /// sizes only: no titles or contents.
+    func logWindowsAroundCover() {
+        let all = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? []
+        func level(_ w: [String: Any]) -> Int { w[kCGWindowLayer as String] as? Int ?? 0 }
+        func describe(_ w: [String: Any]) -> String {
+            let size = (w[kCGWindowBounds as String] as? [String: Double]) ?? [:]
+            return "\(w[kCGWindowOwnerName as String] as? String ?? "unknown") (level \(level(w)), \(Int(size["Width"] ?? 0))x\(Int(size["Height"] ?? 0)))"
+        }
+        // macOS lists windows from front to back.
+        let cover = all.firstIndex { $0[kCGWindowOwnerPID as String] as? Int32 == getpid() } ?? all.endIndex
+        let above = all[..<cover].map(describe)
+        let under = all[cover...].filter { level($0) > 0 && $0[kCGWindowOwnerPID as String] as? Int32 != getpid() }.map(describe)
+        EscapeLog.write("Password box, cover at level \(self.level.rawValue). ABOVE the cover: \(above.isEmpty ? "nothing" : above.joined(separator: ", ")). System windows under it: \(under.isEmpty ? "none" : under.joined(separator: ", ")).")
+    }
+    #endif
 
     private func startObserving() {
         guard !observing else { return }

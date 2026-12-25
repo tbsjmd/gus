@@ -5,6 +5,10 @@ struct StartView: View {
     let autoLogin: AutoLoginStatus
     let ownerAuth: OwnerAuthAvailability
     let onStart: () -> Void
+    #if DEBUG
+    // Written without "@State" because the newest SDK makes that a macro only Xcode can build.
+    private let askingLevel = State(initialValue: AskingLevel(rawValue: CoverController.askingLevel.rawValue) ?? .today)
+    #endif
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -12,6 +16,10 @@ struct StartView: View {
             Text("Start covers every display and opens a plain browser. Give it back, then Touch ID or your Mac password, ends the visit.")
             #if DEBUG
             Text("This is a test build. Every visit ends by itself after 2 minutes.").bold()
+            Picker("Cover level behind the password box", selection: askingLevel.projectedValue) {
+                ForEach(AskingLevel.allCases, id: \.self) { Text($0.label) }
+            }
+            .onChange(of: askingLevel.wrappedValue) { _, new in CoverController.askingLevel = NSWindow.Level(rawValue: new.rawValue) }
             #endif
             if case .on(let user) = autoLogin {
                 Text("Automatic login is on for \(user). Anyone who restarts this Mac skips the password and lands on your desktop. Turn it off in System Settings, Users & Groups, before lending your Mac.")

@@ -120,6 +120,15 @@ final class VisitController {
         covers.level = CoverController.askingLevel
         let context = LAContext()
         authContext = context
+        #if DEBUG
+        for delay in [1, 5] {
+            Task { @MainActor [weak self, weak context] in
+                try? await Task.sleep(for: .seconds(delay))
+                guard let self, let context, self.authContext === context else { return }
+                self.covers.logWindowsAroundCover()
+            }
+        }
+        #endif
         Task { @MainActor [weak self, weak context] in
             try? await Task.sleep(for: Self.authTimeout)
             guard let self, let context, self.authContext === context else { return }

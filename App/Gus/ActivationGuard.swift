@@ -32,18 +32,23 @@ final class ActivationGuard: NSObject {
         if paused {
             // The password box belongs to one of Apple's background helpers, and hiding it would lock the
             // owner out. So only Apple's own non-ordinary helpers are exempt, and each is logged by name.
-            // Every ordinary app, and every third-party helper (launchers, menu-bar utilities), is hidden.
+            // Ordinary apps are hidden. Third-party helpers are logged, but macOS doesn't let Gus hide them.
             if app.activationPolicy != .regular, id.hasPrefix("com.apple.") {
                 EscapeLog.write("\(name) (\(id)) came forward while the password box was up. Left alone (Apple system helper).")
                 return
             }
-            EscapeLog.write("ESCAPE ATTEMPT: \(name) (\(id)) came forward while the password box was up. Hid it.")
-            app.hide()
+            EscapeLog.write("ESCAPE ATTEMPT: \(name) (\(id)) came forward while the password box was up. \(Self.hide(app))")
             return
         }
-        EscapeLog.write("ESCAPE ATTEMPT: \(name) (\(id)) came forward. Hid it and took the screen back.")
-        app.hide()
+        EscapeLog.write("ESCAPE ATTEMPT: \(name) (\(id)) came forward. \(Self.hide(app)) Took the screen back.")
         reclaim()
+    }
+
+    /// Hides the app and says honestly whether that can work: macOS ignores the request for background apps
+    /// (launchers, menu bar tools), so only the cover's level keeps those out of sight.
+    private static func hide(_ app: NSRunningApplication) -> String {
+        app.hide()
+        return app.activationPolicy == .regular ? "Hid it." : "Couldn't hide it: it's a background app."
     }
 
     @objc private func gusResigned() {
