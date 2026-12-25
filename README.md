@@ -15,6 +15,7 @@ Build it with `sh Scripts/build.sh Debug build/Debug`, with or without Xcode. Re
 | `Product` | The full plan, as a PDF and as Markdown, plus `Escape tests.md` (the hand checklist) and its test page |
 | `Brand` | Brand guide, color files for web and Swift, and pictures of every board |
 | `Assets` | Mascot, app icon, menu bar icon, wordmark, guests and fonts |
+| `Website` | The website: plain HTML and CSS, no build step. Open `index.html` in a browser |
 | `Prototypes` | The website and the clickable handover; open either file in a browser |
 | `Inspiration` | Links to the sites the brand was built from |
 

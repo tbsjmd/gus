@@ -1,0 +1,87 @@
+@font-face {
+  font-family: "Inclusive Sans";
+  src: url("fonts/InclusiveSans.ttf") format("truetype");
+  font-weight: 300 700;
+  font-display: swap;
+}
+
+/* The same names as Brand/colors.css. Paprika is only ever Gus. */
+:root {
+  --gus-thistle: #DBD0EE;
+  --gus-mocha: #47312B;
+  --gus-cream: #F3F4BE;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--gus-mocha);
+  color: var(--gus-mocha);
+  font: 20px/1.5 "Inclusive Sans", system-ui, sans-serif;
+}
+h1, h2, h3, p { margin: 0; }
+h1, h2, h3 { font-weight: 700; letter-spacing: -0.02em; text-wrap: balance; }
+h1 { font-size: clamp(50px, 6.6vw, 92px); line-height: 1; }
+h2 { font-size: clamp(38px, 4.6vw, 62px); line-height: 1.05; }
+h3 { font-size: 28px; }
+svg { display: block; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 4px; border-radius: 4px; }
+
+.wrap { max-width: 1240px; margin: 0 auto; padding: 0 24px; }
+.skip { position: absolute; left: 24px; top: -80px; padding: 12px 20px; border-radius: 0 0 16px 16px; background: var(--gus-mocha); color: var(--gus-cream); }
+.skip:focus { top: 0; }
+
+.top { background: var(--gus-thistle); }
+.nav { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 32px; padding-block: 24px; }
+.home { display: flex; align-items: center; min-height: 44px; }
+.logo { width: 92px; height: 44px; }
+.links { display: flex; flex-wrap: wrap; gap: 4px 28px; font-size: 18px; font-weight: 600; }
+.links a { padding: 9px 0; text-decoration: none; }
+.links a:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+
+.hero { background: var(--gus-thistle); overflow: hidden; }
+.hero-row { display: flex; flex-wrap: wrap; align-items: center; gap: 24px 40px; padding-top: 8px; }
+.hero-text { flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 26px; padding: 24px 0 48px; }
+.hero-art { flex: 1 1 380px; min-width: 0; width: 100%; max-width: 620px; height: auto; }
+.lead { max-width: 500px; font-size: 23px; }
+.note { font-size: 18px; }
+.button { display: inline-flex; align-items: center; min-height: 60px; padding: 0 32px; border-radius: 30px; background: var(--gus-mocha); color: var(--gus-cream); font-weight: 700; text-decoration: none; }
+.button:hover { text-decoration: underline; text-underline-offset: 4px; }
+.button:focus-visible { outline-color: var(--gus-mocha); border-radius: 30px; }
+
+.how { background: var(--gus-cream); padding: 100px 0; }
+.steps { list-style: none; margin: 56px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 44px; }
+.steps li { display: flex; flex-direction: column; gap: 14px; }
+.gus { width: 190px; height: 171px; }
+
+.modes { background: #fff; padding: 100px 0; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 24px; margin-top: 48px; }
+.card { display: flex; flex-direction: column; gap: 14px; padding: 44px; border-radius: 36px; }
+.card h3 { font-size: 36px; }
+.cream { background: var(--gus-cream); }
+.thistle { background: var(--gus-thistle); }
+.guest { width: 120px; height: 120px; margin-left: -14px; }
+
+.limits { background: var(--gus-mocha); color: var(--gus-cream); padding: 100px 0; }
+.limits-row { display: flex; flex-wrap: wrap; align-items: center; gap: 40px 80px; }
+.limits-title { flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 28px; }
+.limits-text { flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 20px; font-size: 22px; }
+
+footer { background: var(--gus-mocha); color: var(--gus-cream); font-size: 18px; }
+.foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 32px; padding-block: 36px; border-top: 2px solid #7A625B; }
+
+@media (max-width: 700px) {
+  .steps { grid-template-columns: 1fr; }
+}
+@media (max-width: 480px) {
+  .links { gap: 4px 18px; font-size: 16px; }
+  .button { padding: 0 18px; font-size: 18px; }
+  .card h3 { line-height: 1.2; }
+  .card { padding: 32px 28px; }
+  .limits-title, .limits-text { flex-basis: 100%; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
