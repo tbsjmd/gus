@@ -1,16 +1,19 @@
 #!/bin/sh
 # Builds Gus.app without opening it: sh Scripts/build.sh Debug|Release <output folder>
 # Uses Xcode when it's installed, otherwise Apple's command line tools.
+# ARCHS="arm64 x86_64" builds for Apple silicon and Intel. The default is this Mac's own kind.
 set -eu
 cd "$(dirname "$0")/.."
 CONFIG=${1:-Debug}
 OUT=${2:-build/$CONFIG}
+ARCHS=${ARCHS:-$(uname -m)}
 APP="$OUT/Gus.app"
 mkdir -p "$OUT"
 rm -rf "$APP"
 
 if xcodebuild -version >/dev/null 2>&1; then
-    xcodebuild -project App/Gus.xcodeproj -scheme Gus -configuration "$CONFIG" -derivedDataPath "$OUT/dd" build -quiet
+    xcodebuild -project App/Gus.xcodeproj -scheme Gus -configuration "$CONFIG" -derivedDataPath "$OUT/dd" \
+        ARCHS="$ARCHS" ONLY_ACTIVE_ARCH=NO build -quiet
     cp -R "$OUT/dd/Build/Products/$CONFIG/Gus.app" "$APP"
     exit 0
 fi
@@ -20,13 +23,19 @@ case "$CONFIG" in
     Release) FLAGS="-O -wmo" ;;
     *) echo "Use Debug or Release"; exit 1 ;;
 esac
-FLAGS="$FLAGS -swift-version 6 -target $(uname -m)-apple-macosx15.0"
-TMP="$OUT/objects"
-mkdir -p "$TMP" "$APP/Contents/MacOS" "$APP/Contents/Resources"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
-swiftc $FLAGS -parse-as-library -module-name GusKit -emit-module -emit-module-path "$TMP/GusKit.swiftmodule" \
-    -emit-library -static -o "$TMP/libGusKit.a" App/GusKit/Sources/GusKit/*.swift
-swiftc $FLAGS -module-name Gus -I "$TMP" -L "$TMP" -lGusKit App/Gus/*.swift -o "$APP/Contents/MacOS/Gus"
+BINARIES=""
+for ARCH in $ARCHS; do
+    TMP="$OUT/objects/$ARCH"
+    mkdir -p "$TMP"
+    F="$FLAGS -swift-version 6 -target $ARCH-apple-macosx15.0"
+    swiftc $F -parse-as-library -module-name GusKit -emit-module -emit-module-path "$TMP/GusKit.swiftmodule" \
+        -emit-library -static -o "$TMP/libGusKit.a" App/GusKit/Sources/GusKit/*.swift
+    swiftc $F -module-name Gus -I "$TMP" -L "$TMP" -lGusKit App/Gus/*.swift -o "$TMP/Gus"
+    BINARIES="$BINARIES $TMP/Gus"
+done
+lipo -create $BINARIES -output "$APP/Contents/MacOS/Gus"
 
 cp App/Gus/Gus.icns "$APP/Contents/Resources/"
 # The same values Xcode generates from the project's build settings.

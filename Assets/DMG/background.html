@@ -1,0 +1,28 @@
+<!doctype html>
+<!-- The DMG window's background, 680 by 460. Scripts/make-dmg.sh uses the two PNGs beside it, which are screenshots of this page at 1x and 2x. -->
+<meta charset="utf-8">
+<style>
+@font-face { font-family: "Inclusive Sans"; src: url(../../Website/fonts/InclusiveSans.woff2); font-weight: 300 700; }
+body { margin: 0; width: 680px; height: 460px; overflow: hidden; background: #DBD0EE; color: #47312B; font: 17px/1.4 "Inclusive Sans"; text-align: center; }
+canvas { position: absolute; top: 0; width: 340px; height: 460px; }
+h1 { position: absolute; inset: 30px 0 auto; margin: 0; font-size: 42px; line-height: 1; letter-spacing: -.045em; }
+p { position: absolute; inset: 80px 0 auto; margin: 0; }
+svg { position: absolute; inset: 0; }
+/* Finder writes the labels in black or white. This lilac is readable under both (4.5:1). */
+i { position: absolute; top: 301px; height: 25px; border-radius: 13px; background: #7D6C9F; transform: translateX(-50%); }
+</style>
+<canvas id="a" style="left:0"></canvas><canvas id="b" style="left:340px"></canvas>
+<h1>He’ll move for you.</h1>
+<p>Drag Gus into Applications.</p>
+<svg width="680" height="460" fill="none" stroke="#47312B" stroke-linecap="round" stroke-linejoin="round"><path d="M254 208Q340 122 424 204" stroke-width="5.5" stroke-dasharray="0 13.2"/><path d="M425 186V207H404" stroke-width="5.5"/></svg>
+<i style="left:170px;width:78px"></i><i style="left:510px;width:112px"></i>
+<script type="module">
+import { createScene, linear, SLABS, EYES } from '../../Website/gus.js';
+for (const s of SLABS) s.name = '';
+for (const [c, press, yaw] of [[a, 0.8, -0.2], [b, 0.12, 0.2]]) {
+  const scene = createScene(c), scale = 97;
+  scene.draw({ press, x: 0, y: 60, z: 0, yaw: 0, roll: 0, squash: 0, leanX: 0, leanZ: 0, contact: press > 0.5 ? 0.6 : 0, open: 1, eyes: EYES.duty },
+    { w: 340, h: 460, dpr: devicePixelRatio, cx: 170, cy: press > 0.5 ? 290 : 305, scale, yaw, pitch: 0.13, atX: 0, atY: 1.15, bg: linear('#DBD0EE') });
+}
+document.title = 'ready';
+</script>
