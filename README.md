@@ -4,7 +4,7 @@
 
 Gus is a free, open source Mac app for lending your Mac. A guest gets a clean browser or one app, and everything else stays covered until you're back.
 
-Status: Phase 1, a throwaway test of the lock. The automatic tests pass; the hand tests in `Product/Escape tests.md` still need doing. Don't rely on it yet.
+Status: Phase 1, an early test of the lock. The automatic tests pass; the hand tests in `Product/Escape tests.md` still need doing. Don't rely on it yet.
 
 **[See the website](https://tbsjmd.github.io/gus/)** or **[download the early test build](https://github.com/tbsjmd/gus/releases/download/v0.1/Gus.dmg)** (macOS 15 or later). It's signed and notarized by Apple.
 
@@ -12,7 +12,7 @@ Build it with `sh Scripts/build.sh Debug build/Debug`, with or without Xcode. Re
 
 | Folder | What's inside |
 | --- | --- |
-| `App` | The Mac app (`Gus`) and its tested logic (`GusKit`) |
+| `App` | The Mac app (`Gus`) and its tested logic (`GusKit`). Gus is drawn in 3D with Metal (`GusShader.swift`), and `GusBody.swift` decides how he moves. No libraries |
 | `Scripts` | Build Gus, pack him into a DMG (`make-dmg.sh`), and check that Release has no test-only code |
 | `Product` | The full plan, as a PDF and as Markdown, plus `Escape tests.md` (the hand checklist) and its test page |
 | `Brand` | Brand guide, color files for web and Swift, and pictures of every board |
