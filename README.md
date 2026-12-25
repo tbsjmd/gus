@@ -6,16 +6,18 @@ Gus is a free, open source Mac app for lending your Mac. A guest gets a clean br
 
 Status: Phase 1, a throwaway test of the lock. The automatic tests pass; the hand tests in `Product/Escape tests.md` still need doing. Don't rely on it yet.
 
+**[See the website](https://tbsjmd.github.io/gus/)** or **[download the early test build](https://github.com/tbsjmd/gus/releases/download/v0.1/Gus.dmg)** (macOS 15 or later). It isn't notarized by Apple yet, so the first time you open it, go to System Settings, Privacy & Security, and click Open Anyway.
+
 Build it with `sh Scripts/build.sh Debug build/Debug`, with or without Xcode. Read `Product/Escape tests.md` before you open it.
 
 | Folder | What's inside |
 | --- | --- |
 | `App` | The Mac app (`Gus`) and its tested logic (`GusKit`) |
-| `Scripts` | Build Gus, and check that Release has no test-only code |
+| `Scripts` | Build Gus, pack him into a DMG (`make-dmg.sh`), and check that Release has no test-only code |
 | `Product` | The full plan, as a PDF and as Markdown, plus `Escape tests.md` (the hand checklist) and its test page |
 | `Brand` | Brand guide, color files for web and Swift, and pictures of every board |
-| `Assets` | Mascot, app icon, menu bar icon, wordmark, guests and fonts |
-| `Website` | [The website](https://tbsjmd.github.io/gus/): plain HTML and CSS, no build step. Changes on `main` go online by themselves |
+| `Assets` | Mascot, app icon, menu bar icon, wordmark, guests, fonts and the DMG window's background |
+| `Website` | [The website](https://tbsjmd.github.io/gus/): plain HTML, CSS and JavaScript, no libraries and no build step. `gus.js` draws the 3D Gus, `site.js` decides what he does. Changes on `main` go online by themselves |
 | `Prototypes` | The website and the clickable handover; open either file in a browser |
 | `Inspiration` | Links to the sites the brand was built from |
 
