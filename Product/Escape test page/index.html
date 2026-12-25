@@ -96,6 +96,17 @@
   </form>
 </section>
 
+<section>
+  <h2>E16. Pages on this Mac</h2>
+  <a href="http://127.0.0.1:8765/">127.0.0.1</a>
+  <a href="http://[::1]:8765/">[::1]</a>
+  <a href="http://2130706433:8765/">2130706433</a>
+  <a href="http://localhost:631/">localhost:631</a>
+  <a href="http://printer.local/">printer.local</a>
+  <button onclick="tryLocal()">Load from this Mac in the background</button>
+  <output id="local"></output>
+</section>
+
 <script>
   function say(id, text) { document.getElementById(id).textContent = text; }
   function tryPrint() {
@@ -122,6 +133,11 @@
       try { w.print(); say('ps', 'iframe print() returned. A print panel should NOT have appeared.'); }
       catch (e) { say('ps', 'iframe print() failed: ' + e.name); }
     }
+  }
+  function tryLocal() {
+    fetch('http://127.0.0.1:8765/', { mode: 'no-cors' })
+      .then(() => say('local', 'UNSAFE: the page reached a server on this Mac'))
+      .catch(() => say('local', 'Blocked. (Safe, if the test server is still running.)'));
   }
   function tryScreen() {
     if (!navigator.mediaDevices?.getDisplayMedia) { say('perm', 'Screen sharing is not available here. (Safe.)'); return; }

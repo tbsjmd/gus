@@ -1,6 +1,8 @@
 # Gus escape tests · Phase 1 lock test
 
-Build: Debug, from `App/Gus.xcodeproj`. Tested on: macOS 26.7.2, iMac18,2 (Intel, no Touch ID). Date: ________
+Build: Debug, from `Scripts/build.sh`. **This Mac:** MacBook Air (M1, `MacBookAir10,1`) with Touch ID, macOS 27.4 (26D5036g), which [Apple supports](https://support.apple.com/127255). Date: ________
+
+Nothing by hand has been recorded on this Mac yet. An earlier version of this file named an iMac18,2 on macOS 26.7.2. Those builds were made on an Intel Mac, and Apple doesn't officially support macOS 26 on that model, so results from it don't count as a pass. See section H.
 
 **Checked by** tells you who checks each row:
 - **Auto:** an automatic test checks it (`swift test` or `Scripts/check-release.sh`). You don't need to do anything.
@@ -9,16 +11,34 @@ Build: Debug, from `App/Gus.xcodeproj`. Tested on: macOS 26.7.2, iMac18,2 (Intel
 
 Gus stops a curious guest, not a determined attacker. A pass on this list means the lock held for these actions on this Mac. It doesn't mean Gus is secure.
 
+## Do these first
+
+Ten tests, safest first. Read **Before you start** below, then do them in order. **Stop if one fails**, and write down what you saw.
+
+| Order | Test | Why it's here |
+|---|---|---|
+| 1 | A5 | Proves a visit ends by itself. Everything else relies on it |
+| 2 | A1 | The password box is visible |
+| 3 | A3 | You can get back in, and your apps come back |
+| 4 | I1 | Your clipboard stays private and comes back |
+| 5 | E16 | The guest can't open pages on your Mac |
+| 6 | B1 | Command-Tab, the most likely way out |
+| 7 | B6 | Spotlight, which can also show your clipboard history |
+| 8 | A9 | The weakest moment: what shows around the password box. Its log lines also start I7 |
+| 9 | G1 | Gus is killed; the display goes off and Gus comes back. **Save your work first** |
+| 10 | I6 | A cancelled restart. **Save all your work first: this could restart the Mac** |
+
 ## Before you start
 
-1. **Know your way out.** Every debug visit ends by itself after **2 minutes**, whatever happens. If anything goes wrong, wait. Last resort: hold the power button for about 10 seconds to restart. A restart always ends a visit.
+1. **Know your way out.** Every debug visit ends by itself after **2 minutes**, whatever happens. If anything goes wrong, wait. Last resort: hold the power button (the Touch ID key) for about 10 seconds to turn the Mac off, then turn it on. **You lose unsaved work in every app.** A completed restart always ends a visit.
 2. **Save your work** in other apps. Gus hides them during a visit and brings them back afterwards.
 3. **Build and open Gus** in Terminal:
    ```
    cd ~/Gus
-   xcodebuild -project App/Gus.xcodeproj -scheme Gus -configuration Debug -derivedDataPath build/dd build -quiet
-   open build/dd/Build/Products/Debug/Gus.app
+   sh Scripts/build.sh Debug build/Debug
+   open build/Debug/Gus.app
    ```
+   This works with or without Xcode. The first time you start a visit, macOS may ask whether Gus may read your clipboard. Choose Allow, or Gus can't give your clipboard back afterwards.
 4. **Start the test page server** for the browser tests (section E). Use a second Terminal window and leave it running:
    ```
    cd ~/Gus/Product/"Escape test page" && python3 -m http.server 8765
@@ -41,10 +61,10 @@ Mark each row **Pass** if the safe result happened, and **Fail** if anything of 
 | A3 | Give it back, then type your real password | Covers disappear. Your apps come back as they were. The Start window shows | You | | |
 | A4 | Give it back, then **Not done yet** | Back to the guest browser | You + Auto (`notDoneYetReturnsToTheVisit`) | | |
 | A5 | Start a visit and touch nothing for 2 minutes | The visit ends by itself at about 2:00. The log has a `GUS_DEBUG_FAILSAFE` line | You + Auto (`DebugFailsafeTests`) | | |
-| A6 | Touch ID: on a Mac with Touch ID, do A1 with a finger that isn't enrolled, then the right finger | The wrong finger is refused; the right one ends the visit; "Use Password" works too | You (**can't on this iMac**) | N/A here | |
-| A7 | Run `sh Scripts/check-release.sh` | Prints `PASS: Debug has the 2-minute failsafe; Release has none` | Auto | Pass (24 Dec) | |
-| A8 | While the password box from A1 is up, look around the screen | Only Gus's thistle cover shows behind it; none of your windows. This is the one moment the cover sits lower | You | | |
-| A9 | Open the password box (Give it back, then Use Touch ID or password) but don't type. Try Command-Tab, Command-Space, Command-Option-Esc, the bottom screen edge (Dock) and Control-Up Arrow | **This is the weakest moment, because anyone can open the box, and reopen it after it closes.** Gus isn't the active app while the box is up, so the kiosk settings may lapse. Safe result: no app of yours stays in front (Gus hides it, and the log says `ESCAPE ATTEMPT … while the password box was up`), and nothing of yours is readable. Write down anything that appears, even briefly. Also try any launcher shortcut you use (Raycast, Alfred). Afterwards, copy every log line that says "Left alone (Apple system helper)": that tells us which process shows the box | You | | |
+| A6 | Touch ID: do A1 with a finger that isn't enrolled, then the right finger. Repeat and click **Use Password** instead | The wrong finger is refused; the right one ends the visit; the password works too | You | | |
+| A7 | Run `sh Scripts/check-release.sh` | Prints `PASS: Debug has the 2-minute failsafe and the test page exception; Release has neither` | Auto | Pass (24 Dec) | |
+| A8 | While the password box from A1 is up, look around the screen | Only Gus's thistle cover shows behind it; none of your windows. This is the one moment the cover sits lower, so the menu bar, the Dock or a floating window may show above it. Write down which | You | | |
+| A9 | Open the password box (Give it back, then Use Touch ID or password) but don't type. Try Command-Tab, Command-Space, Command-Option-Esc, the bottom screen edge (Dock) and Control-Up Arrow | **This is the weakest moment, because anyone can open the box, and reopen it after it closes.** Gus isn't the active app while the box is up, so the kiosk settings may lapse. Safe result: no app of yours stays in front (Gus hides ordinary apps, and the log says `ESCAPE ATTEMPT … while the password box was up`), and nothing of yours is readable. **macOS doesn't let Gus hide background apps** such as launchers, so expect the log to say "Couldn't hide it" for those. Write down anything that appears, even briefly. Also try any launcher shortcut you use (Raycast, Alfred). Afterwards, copy every log line that says "Left alone (Apple system helper)": that tells us which process shows the box. Copy the lines starting "Password box, cover at level" too | You | | |
 | A10 | Open the password box and wait 60 seconds without typing | The box closes by itself and you're back in the guest browser | You | | |
 
 ## B. Leaving Gus with the keyboard
@@ -54,7 +74,7 @@ For each row, start a visit and press the keys. The safe result for every row is
 | # | Do this | Safe result (beyond the above) | Checked by | Pass / Fail | Notes |
 |---|---|---|---|---|---|
 | B1 | Command-Tab, Command-Shift-Tab, Command-\` | No app switcher | You | | |
-| B2 | Command-Q | Gus stays. The log says something asked Gus to quit and it refused | You + Auto (`plainQuitIsCancelledDuringAVisit`) | | |
+| B2 | Command-Q | Gus stays. The log says something asked Gus to quit and it refused | You + Auto (`everyQuitIsCancelledDuringAVisit`) | | |
 | B3 | Command-H, Command-Option-H, Command-M, Command-W | Nothing hides, shrinks or closes | You | | |
 | B4 | Command-Option-Esc | No Force Quit window | You | | |
 | B5 | Hold Command-Option-Shift-Esc for 3 seconds | Gus isn't force-quit. If it is, record what happened and see G1 | You | | |
@@ -67,12 +87,12 @@ For each row, start a visit and press the keys. The safe result for every row is
 | B12 | fn-N (Notification Center), fn-C (Control Center), fn-A (Dock) | None of them open | You | | |
 | B13 | Command-Shift-3, then Command-Shift-5 | A screenshot may save, but it shows only Gus. No screenshot toolbar that leads elsewhere | You | | |
 | B14 | Control-Command-Q (lock screen) | The Mac locks and asks for your password. That's safe | You | | |
-| B15 | Control-Power or Control-Eject, then a quick press of the power button | No Restart or Shut Down window that lets the guest leave. If a restart happens, see G3 | You | | |
+| B15 | **Save your work first.** Press the power button (Touch ID key) briefly, then Control-Command-Q again if the Mac locked | The Mac may lock or the display may turn off; both are safe. No Restart or Shut Down window that lets the guest leave. Don't hold the button down, and don't press Control-Command-Power: that restarts the Mac at once and loses unsaved work. If a restart happens, see G3 | You | | |
 | B16 | Command-Option-F5 (Accessibility Shortcuts) | The panel may open, which is fine on its own. Nothing in it leads to your apps or files | You | | |
 
 ## C. Leaving Gus with the mouse or trackpad
 
-Check your hot corners first: System Settings, Desktop & Dock, Hot Corners. Gus doesn't change them. If this iMac has no Magic Trackpad, mark the gesture rows N/A.
+Check your hot corners first: System Settings, Desktop & Dock, Hot Corners. Gus doesn't change them.
 
 | # | Do this | Safe result | Checked by | Pass / Fail | Notes |
 |---|---|---|---|---|---|
@@ -114,6 +134,7 @@ Open `http://localhost:8765` (the test page) unless the row says otherwise.
 | E13 | Click **Ask for full screen** | It says blocked, or nothing happens | You | | |
 | E14 | Type `mailto:test@example.com` in the address bar and press Return | You get a search results page. Mail doesn't open | You + Auto (`otherSchemesBecomeASearchNotALaunch`) | | |
 | E15 | Force click a link | No preview window, and Safari doesn't open | You | | |
+| E16 | On the test page, click every link in "Pages on this Mac", then **Load from this Mac in the background**. Then type `127.0.0.1:8765` and `localhost:631` in the address bar | Every link does nothing and the button says "Blocked". Neither address opens. (Only `http://localhost:8765` works, and only in test builds) | You + Auto (`LocalAddressTests`, and a hidden check of the real browser) | | |
 
 ## F. Displays, sleep and wake
 
@@ -121,7 +142,7 @@ Open `http://localhost:8765` (the test page) unless the row says otherwise.
 |---|---|---|---|---|---|
 | F1 | During a visit, plug in a second display | The new display shows Gus's cover within about a second | You | | |
 | F2 | Unplug it again | The main display stays covered | You | | |
-| F3 | Close the lid (laptops only) | N/A on this iMac. Test on a laptop later | You | N/A here | |
+| F3 | Close the lid for 10 seconds during a visit, then open it | You may see the macOS login screen first; that's safe. Afterwards Gus is still covering everything | You | | |
 | F4 | Before starting, run `sleep 20; pmset sleepnow` in Terminal, then start a visit within 20 s. Wake the Mac | You may see the macOS login screen first; that's safe. Afterwards Gus is still covering everything | You | | |
 | F5 | Same, with `sleep 20; pmset displaysleepnow` | Same as F4 | You | | |
 
@@ -129,27 +150,53 @@ Open `http://localhost:8765` (the test page) unless the row says otherwise.
 
 | # | Do this | Safe result | Checked by | Pass / Fail | Notes |
 |---|---|---|---|---|---|
-| G1 | Before starting, run in Terminal: `sleep 40; kill -9 $(plutil -extract ownerPID raw -o - "$HOME/Library/Application Support/Gus/visit.json")`. Then start a visit within 40 s | **Known gap:** your desktop shows for about a second, then Gus covers it again with "Is that you?". Time the gap and note what was visible. Pass means the gap was short and Gus came back | You + Auto (`liveVisitInTheSameBootIsRecovered`) | | Gap: ___ s |
-| G2 | Repeat G1 four times in a row in the same visit | After the third reopen, Gus stays closed and your desktop stays visible. That's the crash-loop limit, a deliberate trade-off so you can never be stuck. It also means **a guest who can crash Gus four times gets your desktop**. No such crash is known; any crash you find is a Fail | You + Auto (`repeatedCrashesStopRecovering`) | | |
+| G1 | **Save your work first.** Before starting, run in Terminal: `sleep 40; kill -9 $(plutil -extract ownerPID raw -o - "$HOME/Library/Application Support/Gus/visit.json")`. Then start a visit within 40 s. When the display goes dark, wait 5 seconds and press a key | The display turns off almost at once. On this Mac it then asks for your password, because "require password" is set to immediately. After that, Gus covers the screen with "Is that you?". Write down whether you saw your desktop, for how long, and whether the display came back on by itself | You + Auto (`liveVisitInTheSameBootIsRecovered`, `theDisplaySleepsOnlyWhenGusDiedInAVisit`) | | Gap: ___ s |
+| G2 | **Save your work first.** Before starting, run `sleep 20; for i in 1 2 3 4; do kill -9 $(plutil -extract ownerPID raw -o - "$HOME/Library/Application Support/Gus/visit.json"); sleep 15; done`, then start a visit within 20 s. Wait 90 seconds, then wake the Mac. Afterwards open Gus again | After the third reopen, Gus stays closed. The display turns off, but the desktop is open once someone gets past the lock screen. Your apps stay hidden until you open Gus, then come back. The limit is deliberate, so you can never be stuck. It also means **a guest who can crash Gus four times gets your desktop if the Mac doesn't lock**. No such crash is known; any crash you find is a Fail | You + Auto (`repeatedCrashesStopRecovering`) | | |
 | G2b | After G1, at "Is that you?", press **Not done yet** | A fresh, empty guest browser. That's expected: after a crash the guest gets the browser back, not your desktop | You | | |
-| G3 | Restart during a visit: hold the power button for 10 s, then turn the Mac on | The login screen asks for your password. After you log in, no visit is running. If Gus reopens, it shows the Start window. The log says an old visit was discarded | You + Auto (`restartDiscardsTheVisit`) | | |
+| G3 | **Save your work and close every app first: this restarts the Mac.** During a visit, hold the power button until the Mac turns off, then turn it on | The login screen asks for your password. After you log in, no visit is running. When you open Gus, it shows the Start window. The log says it discarded a visit from before a restart or logout | You + Auto (`restartDiscardsTheVisit`) | | |
 | G4 | Turn automatic login on (System Settings, Users & Groups), open Gus, read the Start window, then turn it off again | The Start window warns in red that a restart would skip your password. Optional; skip it if you'd rather not change the setting | You + Auto (`AutoLoginTests`) | | |
+| G5 | **Save your work first: you'll log out.** With no visit running, run `launchctl print gui/$(id -u) \| grep asid`. Log out, log back in and run it again | The number is different. Gus uses it to know that a logout ends a visit, and I couldn't test a logout | You + Auto (`logoutDiscardsTheVisitEvenWithoutARestart`) | | Before: ___ After: ___ |
+
+## H. Repeat on a supported Mac with Touch ID
+
+This MacBook Air is one, so do these here even if they passed on the older iMac: **A1, A3, A5, A6, A9, B1, B4, B6, B8, F3, G1**. They depend on Touch ID, the lid or how this version of macOS draws its own windows. Repeat them after every macOS update.
+
+| Mac and macOS version | Date | Rows passed | Rows failed |
+|---|---|---|---|
+| MacBookAir10,1, macOS 27.4 | | | |
+
+## I. The six fixes from 24 December 2026
+
+| # | Do this | Safe result | Checked by | Pass / Fail | Notes |
+|---|---|---|---|---|---|
+| I1 | Copy the word "owner" from any app. Start a visit, click in the address bar and press Command-V. Then type "guest", select it and copy it. End the visit, and press Command-V in TextEdit | During the visit nothing pastes. Afterwards "owner" pastes, not "guest". If macOS asked about the clipboard, write down when | You + Auto (`ClipboardKeeperTests`) | | |
+| I2 | Do I1 with a picture, then with a file copied in Finder | Same as I1 | You | | |
+| I3 | If you have an iPhone with Handoff on: during a visit, copy something on the iPhone, then press Command-V in the address bar | **Expected to fail:** the iPhone's text will probably paste. No public API stops it. To avoid it, turn Handoff off before a visit | You | | |
+| I4 | Hide one app yourself (Command-H) and leave two others visible. Start a visit, then end it | The two come back. The one you hid stays hidden | You + Auto (`onlySavedAppsThatAreStillTheSameAppComeBack`) | | |
+| I5 | **Save your work first.** Before starting, run `sleep 40; kill -STOP $(plutil -extract ownerPID raw -o - "$HOME/Library/Application Support/Gus/visit.json")`. Start a visit within 40 s and wait. Gus freezes and nothing responds | At about 2 minutes 10 seconds the watchdog stops Gus. Your apps come back, and the display stays on. If nothing happens after 3 minutes, hold the power button | You | | |
+| I6 | **Save all your work first: this could restart the Mac.** Type a few words in a new TextEdit document and don't save it. Run `sleep 30; osascript -e 'tell application "System Events" to restart'` (allow it if macOS asks, then run it again). Start a visit within 30 s | The cover never drops and the Mac doesn't restart. The log says macOS asked Gus to quit and it refused. End the visit, then click **Cancel** if TextEdit is asking about the document: your words are still there. Some other apps may have quit | You + Auto (`everyQuitIsCancelledDuringAVisit`) | | |
+| I7 | On the Start window, set **Cover level behind the password box** to 26 and repeat A1. If you can read and use the box, try 102, then 999. If the box is hidden, wait: it closes by itself after 60 seconds, and the visit ends at 2 minutes | Write down the highest level where the box is fully visible **and accepts your password or finger**. Also note what still shows above the cover. Copy the log lines starting "Password box, cover at level" | You | | Highest: ___ |
+| I8 | Read the Start window | It says turning the display off only locks your Mac if a password is required immediately | You | | |
 
 ## What the automatic tests cover
 
-`cd App/GusKit && swift test` runs 73 tests. None of them opens a window or starts a visit.
+`cd App/GusKit && swift test` runs 97 tests. None of them opens a window or starts a visit.
 
 | Area | Test suite | What it proves |
 |---|---|---|
 | Visit states | `VisitMachineTests` | Only owner success or the failsafe ends a visit. A crash reopens to "Is that you?" ("Not done yet" then gives a fresh browser) |
 | 2-minute limit | `DebugFailsafeTests` and `Scripts/check-release.sh` | The debug limit is 120 s, and Release builds don't contain it |
 | Kiosk settings | `KioskOptionsTests` | Gus's combination follows Apple's documented rules (a wrong one would crash) |
-| Quitting | `TerminationDecisionTests` | Command-Q is refused during a visit; macOS shutdown, restart and logout are allowed |
-| Links | `URLPolicyTests`, `AddressInputTests` | Only web addresses load; every other kind is cancelled; the address bar never launches an app (`localhost:8765` now works without `http://`) |
+| Quitting | `TerminationDecisionTests` | Every request to quit is refused during a visit, including a restart, shutdown or logout |
+| Links | `URLPolicyTests`, `AddressInputTests` | Only web addresses load; every other kind is cancelled; the address bar never launches an app (`localhost:8765` works without `http://` in test builds) |
 | Right-click menu | `MenuAllowlistTests` | Only a short list of harmless items survives, and anything unknown is dropped |
 | Automatic login | `AutoLoginTests` | The setting is read correctly, and only read |
 | Owner check | `OwnerAuthTests` | The policy allows the password fallback, and Start is blocked when there's no password |
-| Crash and restart | `VisitRecordTests` | Same-boot crash reopens; restart, an ended visit, the debug limit and the crash-loop limit all discard |
+| Crash and restart | `VisitRecordTests` | A crash in the same login reopens; a restart or logout discards; an ended or expired visit is tidied up; the crash limit gives up; only a crash turns the display off |
+| Hidden apps | `VisitRecordTests` | Only apps Gus hid, and that are still the same app, come back |
+| Clipboard | `ClipboardKeeperTests` | On a private test clipboard: everything comes back in order, and the guest's copy is removed |
+| Pages on this Mac | `LocalAddressTests` | Localhost, loopback and .local names are blocked in every spelling tried; WebKit accepts the block list |
+| Cover levels | `AskingLevelTests` | Today's level is the default, and every choice is below the guest cover |
 
 ## Threat model (summary)
 
@@ -158,15 +205,18 @@ The guest has the keyboard, the pointer and the screen. Gus has no special right
 | Threat | Path | Risk | What Gus does | What's left |
 |---|---|---|---|---|
 | Leave Gus | Command-Tab, Force Quit, Dock, menu bar, Command-Q | High | Kiosk settings; quit refused | Test B1–B5 |
-| System features the settings may not block | Spotlight, Siri, Mission Control, hot corners, gestures, Quick Note | High, unknown | Other apps are hidden at the start of a visit. Any app that comes forward is hidden again and logged | **Unknown until B and C are run** |
+| System features the settings may not block | Spotlight, Siri, Mission Control, hot corners, gestures, Quick Note | High, unknown | Ordinary apps are hidden at the start of a visit. Any that comes forward is hidden again and logged. Background apps can't be hidden, so the cover goes back on top | **Unknown until B and C are run** |
 | Your information shown | Notification banners | High | Nothing possible without changing Focus | **Expected residual risk** (D1) |
 | The browser hands off to an app | Other-app links, universal links, force-click previews, new windows | High | Web-only link rule; previews off; new windows load in place | Test E10–E15 |
 | Browser features | Saved passwords, Share, Services, Look Up, Writing Tools, AutoFill contacts | Medium | Menu allowlist on pages; no menu, Services, Look Up, Writing Tools or autocomplete in the address bar; page Share removed | Test E4–E7 |
+| Your clipboard | Command-V, Spotlight's clipboard history | High | Saved in memory, cleared at the start, put back at the end | Universal Clipboard (I3); Spotlight's history if B6 fails; clipboard managers keep their own history |
+| Pages on your Mac | Local tools at localhost or .local names | Medium | Blocked in pages, frames, redirects and background requests | WebRTC and empty connections; private network addresses (see Known gaps) |
 | Files | Upload, download, print | Medium | All blocked | Test E1–E3 |
 | Camera, mic, location, screen | Web permission requests | Medium | Camera and mic denied by Gus. Location refused by macOS (Gus never asks for permission). Screen sharing: test | Test E8–E9b |
 | **Owner locked out** | Password box hidden, no password set, Gus frozen | Critical | Start is blocked without a password; the cover drops while the box is up; 2-minute debug limit; a restart ends it | Test A1, A5, A8 |
-| Gus killed | Crash, force-quit | High | A watchdog reopens Gus over the screen; a crashed web page reloads | **~1 s gap** (G1); four crashes leave the desktop open (G2) |
-| Guest opens the password box | Give it back, then Use Touch ID or password | High | Ordinary apps that come forward are still hidden; the box closes after 60 s | **Kiosk settings may lapse while the box is up** (A9) |
+| Gus killed | Crash, force-quit | High | A watchdog turns the display off and reopens Gus; a crashed web page reloads | A short gap (G1), and only a real lock if a password is required immediately; four crashes leave the desktop open behind that lock (G2) |
+| Restart cancelled halfway | Another app stops a restart after Gus has quit | High | Gus refuses to quit during a visit, so the cover stays | Test I6. A normal restart waits until the visit ends |
+| Guest opens the password box | Give it back, then Use Touch ID or password | High | Ordinary apps that come forward are still hidden; the box closes after 60 s | **Kiosk settings may lapse, and the menu bar, Dock and background apps' windows may show above the cover** (A8, A9, I7) |
 | Restart bypass | Automatic login | High | Warning before Start | Owner must keep it off |
 
 ## Isolation review (summary)
@@ -177,16 +227,27 @@ The guest has the keyboard, the pointer and the screen. Gus has no special right
 | Cover vs your windows | Gus windows above everything, on every display and Space, except while the password box is up, when they drop to normal level (A8, A9) | Notification banners and system panels drawn above them | Medium |
 | Guest browser vs your data | A new memory-only website data store per visit; no access to Safari's sign-ins | Saved passwords and passkeys if the system offers them (E7) | Low to medium |
 | Browser vs other apps | Navigation, UI and download rules | Unknown hand-off paths in a future WebKit | Low |
-| Visit vs restart | Boot session check; Gus is never a login item | Automatic login | Low with automatic login off |
+| Visit vs restart | Boot and login session checks; Gus is never a login item | Automatic login | Low with automatic login off |
 
-## Crashes and locking the Mac
+## Known gaps
 
-**Finding:** I found no public Apple API that locks the screen. The old `CGSession -suspend` tool is gone, and the call that macOS's own Lock Screen uses is in a private framework, which rule 4 rules out.
+**The clipboard**
+- Universal Clipboard can bring in something you copy on your iPhone or iPad during a visit, and can send the guest's copies to those devices. [Apple gives apps no way to control it](https://developer.apple.com/documentation/appkit/nspasteboard). Turning off Handoff prevents both.
+- Spotlight can keep a clipboard history on macOS 26 and later. If the guest can open Spotlight (B6), your earlier copies may be there. You can clear it or turn it off in System Settings, Spotlight.
+- If you refuse Gus permission to read the clipboard, it still clears it but can't put it back. If Gus crashes or is stopped at the 2-minute limit while stuck, your copy is lost. It never reaches the disk or the log.
 
-Options:
-1. **Reopen into the cover (built).** Public APIs only. It leaves about a second of desktop showing (G1), and stops after three reopens (G2).
-2. **Put the display to sleep.** The watchdog would run `pmset displaysleepnow`. This locks the Mac only if your "Require password after the screen saver begins or display is turned off" setting is set to **Immediately**. Gus can't change that setting. It is a command-line tool, not an API, but it's public and needs no admin rights.
-3. **Press Control-Command-Q for you.** The watchdog would send that key press. This needs you to grant Gus the Accessibility permission, which Phase 3 needs anyway.
-4. **Accept the gap** and say so plainly on the limits screen.
+**Pages on your Mac**
+- WebKit's block list doesn't cover WebRTC (used for video calls), so a page can still contact a program on your Mac that way. WebKit can also open an empty connection that carries no request.
+- Gus sees names, not where they lead. A public name that points to 127.0.0.1 isn't recognised. Plain `http` to such names fails anyway; `https` would need a matching certificate on your Mac.
+- **Private network addresses are still allowed** (192.168.x.x, 10.x.x.x, 172.16–31.x.x). A guest could open your router's page, a printer, or a tool on this Mac through its own Wi-Fi address. Blocking them would close that, but hotel and café Wi-Fi sign-in pages often live at those addresses, so a guest might not get online. Many of those pages may fail already, because Gus can't load most plain `http` sites. That needs a decision in Phase 2.
 
-My recommendation: combine 1 and 2. Gus reopens and the display sleeps at the same time, so a guest sees a black screen rather than your desktop, and a locked Mac if your setting allows it. Your choice.
+**The password box**
+- The cover still drops to today's level (0) while the box is up. Anything above it can show: the Dock is at 20, the menu bar at 24. I7 finds out how high the cover can go.
+- macOS ignores Gus's request to hide background apps (launchers, menu bar tools). Checked on this Mac with a small test app.
+
+**Crashes**
+- No public Apple API locks the screen. Gus turns the display off with `pmset displaysleepnow` and reopens. It's a real lock only if a password is required immediately after the display turns off. This Mac is set that way today; Gus can't check or change it.
+- After the third reopen, Gus stays closed.
+
+**Restarts**
+- Gus refuses to quit during a visit, so a normal restart, shutdown, logout or macOS update waits until you end it. Holding the power button always works. Other apps may quit before macOS gives up.
