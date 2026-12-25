@@ -21,7 +21,13 @@ Build it with `sh Scripts/build.sh Debug build/Debug`, with or without Xcode. Re
 
 The live versions are easier to edit: [plan](https://claude.ai/artifact/FWVpifGaftfWSENAun8D6K) and [brand canvas](https://claude.ai/artifact/6V3JJpWpfrNYmYYjUYYFoU). The files here are a copy from 24 December 2026 and don't update by themselves.
 
-Before a public launch:
+Before a public launch, get a trademark search for the name.
 
-- Get a trademark search for the name.
-- Replace `[GITHUB LINK]` in `Prototypes/website.html`.
+## License
+
+The code is free to use, change and share under the [MIT License](LICENSE). Two things have their own terms:
+
+- The name Gus, the wordmark and the mascot aren't covered by the MIT License. Please use your own name and character if you publish a version of your own.
+- Inclusive Sans is under the [SIL Open Font License](Assets/Fonts/OFL.txt), and the guests were made with [Blobatar](Assets/Guests/Blobatar%20LICENSE.txt), which is MIT licensed.
+
+Gus stops a curious guest, not a determined attacker. For a stranger, use a Mac guest account.
