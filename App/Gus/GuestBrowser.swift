@@ -58,6 +58,8 @@ final class GuestBrowser: NSObject, WKNavigationDelegate, WKUIDelegate {
     private let webView: GuestWebView
     private let address = NSTextField()
     private var recentCrashes: [Date] = []
+    /// False if WebKit refused the block list. Nothing loads until this is true.
+    private let blockListReady: Task<Bool, Never>
 
     init(onGiveBack: @escaping () -> Void) {
         let config = WKWebViewConfiguration()
@@ -70,6 +72,19 @@ final class GuestBrowser: NSObject, WKNavigationDelegate, WKUIDelegate {
         // print panel are system windows outside Gus, and WebKit has no public switch for either.
         config.userContentController.addUserScript(WKUserScript(
             source: GuestBrowser.pageGuardScript, injectionTime: .atDocumentStart, forMainFrameOnly: false))
+        let content = config.userContentController
+        blockListReady = Task { @MainActor in
+            do {
+                guard let list = try await WKContentRuleListStore.default().compileContentRuleList(
+                    forIdentifier: "local-addresses", encodedContentRuleList: LocalAddress.contentRules)
+                else { return false }
+                content.add(list)
+                return true
+            } catch {
+                EscapeLog.write("The browser won't load pages: WebKit refused the block list (\(error.localizedDescription)).")
+                return false
+            }
+        }
         webView = GuestWebView(frame: .zero, configuration: config)
         webView.allowsLinkPreview = false
         webView.allowsMagnification = true
@@ -126,7 +141,10 @@ final class GuestBrowser: NSObject, WKNavigationDelegate, WKUIDelegate {
 
     @objc private func go() {
         guard let url = AddressInput.destination(for: address.stringValue) else { return }
-        webView.load(URLRequest(url: url))
+        Task {
+            guard await blockListReady.value else { return }
+            webView.load(URLRequest(url: url))
+        }
     }
 
     // MARK: Navigation
