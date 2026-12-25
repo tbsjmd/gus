@@ -4,9 +4,14 @@ import Security
 
 /// Saved while a visit runs so a relaunched Gus knows to cover the screen again.
 /// File: ~/Library/Application Support/Gus/visit.json, for example
-/// {"startedAt":"2027-01-01T12:00:00Z","bootSessionID":"…","loginSessionID":100020,"ownerPID":123,"phase":"visiting","recoveries":0}
+/// {"startedAt":"2027-01-01T12:00:00Z","bootSessionID":"…","loginSessionID":100020,"ownerPID":123,"phase":"visiting","recoveries":0,
+/// "hiddenApps":[{"pid":456,"bundleID":"com.apple.mail"}]}
 public struct VisitRecord: Codable, Equatable, Sendable {
-    public enum Phase: String, Codable, Sendable { case visiting, ended }
+    public enum Phase: String, Codable, Sendable {
+        case visiting, ended
+        /// Gus crashed too often. The desktop is open, but the apps stay hidden until Gus is next opened.
+        case gaveUp
+    }
 
     public var startedAt: Date
     public var bootSessionID: String
@@ -15,21 +20,44 @@ public struct VisitRecord: Codable, Equatable, Sendable {
     public var phase: Phase
     /// How many times Gus has relaunched into this visit after dying.
     public var recoveries: Int
+    /// The apps Gus hid when the visit started. Never added to later, so it can't pick up apps the guest opened.
+    public var hiddenApps: [HiddenApp]
 
     public init(startedAt: Date, bootSessionID: String, loginSessionID: UInt32, ownerPID: Int32, phase: Phase,
-                recoveries: Int = 0) {
+                recoveries: Int = 0, hiddenApps: [HiddenApp] = []) {
         self.startedAt = startedAt
         self.bootSessionID = bootSessionID
         self.loginSessionID = loginSessionID
         self.ownerPID = ownerPID
         self.phase = phase
         self.recoveries = recoveries
+        self.hiddenApps = hiddenApps
+    }
+}
+
+public struct HiddenApp: Codable, Hashable, Sendable {
+    public var pid: Int32
+    public var bundleID: String?
+
+    public init(pid: Int32, bundleID: String?) {
+        self.pid = pid
+        self.bundleID = bundleID
+    }
+
+    /// The saved apps that are still running. A process ID that now belongs to another app doesn't count.
+    public static func toRestore(_ saved: [HiddenApp], running: [HiddenApp]) -> [HiddenApp] {
+        saved.filter(running.contains)
     }
 }
 
 public enum RecoveryDecision: Equatable, Sendable {
     case none
     case recover
+    /// The visit is over but nothing tidied up after it: bring the hidden apps back and clear the clipboard.
+    case finish
+    /// Gus crashed too often to reopen.
+    case giveUp
+    /// The visit belongs to another boot or login: only the record is left to remove.
     case discard
 
     /// Stops a crash loop: after this many relaunches the visit is given up.
@@ -39,10 +67,11 @@ public enum RecoveryDecision: Equatable, Sendable {
     public static func decide(record: VisitRecord?, currentBoot: String?, currentLogin: UInt32?, now: Date,
                               debugLimit: TimeInterval?) -> RecoveryDecision {
         guard let record else { return .none }
-        guard record.phase == .visiting, let currentBoot, record.bootSessionID == currentBoot,
+        guard let currentBoot, record.bootSessionID == currentBoot,
               let currentLogin, record.loginSessionID == currentLogin else { return .discard }
-        if record.recoveries >= maxRecoveries { return .discard }
-        if let debugLimit, now.timeIntervalSince(record.startedAt) >= debugLimit { return .discard }
+        guard record.phase == .visiting else { return .finish }
+        if let debugLimit, now.timeIntervalSince(record.startedAt) >= debugLimit { return .finish }
+        if record.recoveries >= maxRecoveries { return .giveUp }
         return .recover
     }
 }

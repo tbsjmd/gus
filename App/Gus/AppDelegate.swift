@@ -18,9 +18,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                                        currentLogin: LoginSession.current(), now: Date(), debugLimit: Watchdog.debugLimit) {
         case .recover:
             if let record { visit.recover(from: record) } else { showStart() }
+        case .finish, .giveUp:
+            VisitCleanup.restoreApps(record?.hiddenApps ?? [])
+            store.delete()
+            EscapeLog.write("Found a visit that had already ended. Brought back the apps Gus hid.")
+            showStart()
         case .discard:
             store.delete()
-            EscapeLog.write("Found an old visit (from before a restart or logout, ended, or past its limit). Discarded it.")
+            EscapeLog.write("Found a visit from before a restart or logout. Discarded it.")
             showStart()
         case .none:
             showStart()

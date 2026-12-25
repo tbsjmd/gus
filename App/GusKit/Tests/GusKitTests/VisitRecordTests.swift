@@ -56,14 +56,22 @@ struct VisitRecordTests {
         #expect(store.load() == nil)
     }
 
-    @Test func endedVisitIsDiscarded() {
+    @Test func endedVisitIsTidiedUp() {
         #expect(RecoveryDecision.decide(record: record(.ended), currentBoot: "boot-A", currentLogin: 100,
+                                        now: start, debugLimit: nil) == .finish)
+        #expect(RecoveryDecision.decide(record: record(.gaveUp), currentBoot: "boot-A", currentLogin: 100,
+                                        now: start, debugLimit: nil) == .finish)
+    }
+
+    @Test func endedVisitFromAnotherLoginIsOnlyDiscarded() {
+        // Those apps are gone, and their process IDs may belong to other apps now.
+        #expect(RecoveryDecision.decide(record: record(.ended), currentBoot: "boot-A", currentLogin: 101,
                                         now: start, debugLimit: nil) == .discard)
     }
 
-    @Test func debugLimitDiscardsAnOldVisit() {
+    @Test func debugLimitEndsAnOldVisit() {
         #expect(RecoveryDecision.decide(record: record(), currentBoot: "boot-A", currentLogin: 100,
-                                        now: start.addingTimeInterval(120), debugLimit: 120) == .discard)
+                                        now: start.addingTimeInterval(120), debugLimit: 120) == .finish)
         #expect(RecoveryDecision.decide(record: record(), currentBoot: "boot-A", currentLogin: 100,
                                         now: start.addingTimeInterval(119), debugLimit: 120) == .recover)
     }
@@ -73,7 +81,10 @@ struct VisitRecordTests {
         r.recoveries = RecoveryDecision.maxRecoveries - 1
         #expect(RecoveryDecision.decide(record: r, currentBoot: "boot-A", currentLogin: 100, now: start, debugLimit: nil) == .recover)
         r.recoveries = RecoveryDecision.maxRecoveries
-        #expect(RecoveryDecision.decide(record: r, currentBoot: "boot-A", currentLogin: 100, now: start, debugLimit: nil) == .discard)
+        #expect(RecoveryDecision.decide(record: r, currentBoot: "boot-A", currentLogin: 100, now: start, debugLimit: nil) == .giveUp)
+        // The debug limit still wins, so a test visit always ends the ordinary way.
+        #expect(RecoveryDecision.decide(record: r, currentBoot: "boot-A", currentLogin: 100,
+                                        now: start.addingTimeInterval(120), debugLimit: 120) == .finish)
     }
 
     @Test func maxRecoveriesIsThree() {
@@ -93,6 +104,25 @@ struct VisitRecordTests {
         #expect(store.load() == record())
         store.delete()
         #expect(store.load() == nil)
+    }
+
+    @Test func hiddenAppsSurviveASaveAndLoad() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("gus-\(UUID())")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let store = VisitRecordStore(directory: dir)
+        var r = record()
+        r.hiddenApps = [HiddenApp(pid: 7, bundleID: "a.mail"), HiddenApp(pid: 8, bundleID: nil)]
+        try store.save(r)
+        #expect(store.load()?.hiddenApps == r.hiddenApps)
+    }
+
+    @Test func onlySavedAppsThatAreStillTheSameAppComeBack() {
+        let saved = [HiddenApp(pid: 7, bundleID: "a.mail"), HiddenApp(pid: 8, bundleID: "a.notes"),
+                     HiddenApp(pid: 9, bundleID: "a.photos")]
+        // Notes quit and its process ID was reused; Photos quit; the owner had Chat hidden before the visit.
+        let running = [HiddenApp(pid: 7, bundleID: "a.mail"), HiddenApp(pid: 8, bundleID: "a.other"),
+                       HiddenApp(pid: 10, bundleID: "a.chat")]
+        #expect(HiddenApp.toRestore(saved, running: running) == [HiddenApp(pid: 7, bundleID: "a.mail")])
     }
 
     @Test func corruptFileLoadsAsNil() throws {

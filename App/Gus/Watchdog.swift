@@ -60,6 +60,16 @@ enum Watchdog {
         case .discard:
             store.delete()
             exit(0)
+        case .finish:
+            VisitCleanup.restoreApps(record?.hiddenApps ?? [])
+            store.delete()
+            EscapeLog.write("The visit is over. The watchdog brought back the apps Gus hid.")
+            exit(0)
+        case .giveUp:
+            // The guest may still be here, so the owner's apps stay hidden until Gus is next opened.
+            if var r = record { r.phase = .gaveUp; try? store.save(r) }
+            EscapeLog.write("Gus stopped too many times and won't reopen. Open Gus to bring your apps back.")
+            exit(0)
         case .recover:
             EscapeLog.write("Gus stopped during a visit. Reopening it over the screen.")
             let config = NSWorkspace.OpenConfiguration()

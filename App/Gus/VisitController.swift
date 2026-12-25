@@ -15,7 +15,7 @@ final class VisitController {
     private var activationGuard: ActivationGuard?
     private var browser: GuestBrowser?
     private var watchdog: Process?
-    private var hiddenApps: [NSRunningApplication] = []
+    private var hiddenApps: [HiddenApp] = []
     private var authInFlight = false
     private var authContext: LAContext?
     /// The password box closes by itself after this long, so a guest can't hold it open.
@@ -37,7 +37,7 @@ final class VisitController {
             return
         }
         begin(VisitRecord(startedAt: Date(), bootSessionID: boot, loginSessionID: login, ownerPID: getpid(),
-                          phase: .visiting), event: .start)
+                          phase: .visiting, hiddenApps: visibleApps().map(HiddenApp.init)), event: .start)
     }
 
     func recover(from record: VisitRecord) {
@@ -54,6 +54,8 @@ final class VisitController {
             try store.save(record)
         } catch {
             EscapeLog.write("Did not start: couldn't save the visit record (\(error.localizedDescription)).")
+            if event == .recovered { VisitCleanup.restoreApps(record.hiddenApps) }
+            onStateChange?(state)
             return
         }
         watchdog = Watchdog.spawn(watching: getpid())
@@ -62,12 +64,14 @@ final class VisitController {
         if watchdog == nil {
             store.delete()
             EscapeLog.write("Did not start: the watchdog couldn't start.")
+            if event == .recovered { VisitCleanup.restoreApps(record.hiddenApps) }
             onStateChange?(state)
             return
         }
         #endif
         NSApp.activate()
-        hideOtherApps()
+        hiddenApps = record.hiddenApps
+        visibleApps().forEach { $0.hide() }
         NSApp.presentationOptions = KioskOptions.visit
 
         let g = ActivationGuard()
@@ -169,7 +173,7 @@ final class VisitController {
         browser?.tearDown()
         browser = nil
         NSApp.presentationOptions = []
-        hiddenApps.forEach { $0.unhide() }
+        VisitCleanup.restoreApps(hiddenApps)
         hiddenApps = []
         store.delete()
         watchdog?.terminate()
@@ -198,12 +202,11 @@ final class VisitController {
         }
     }
 
-    /// Hidden apps don't show in Mission Control or app switching. They come back when the visit ends.
-    private func hideOtherApps() {
-        let me = getpid()
-        hiddenApps = NSWorkspace.shared.runningApplications.filter {
-            $0.activationPolicy == .regular && $0.processIdentifier != me && !$0.isHidden
+    /// What Gus hides for the visit. Hidden apps don't show in Mission Control or app switching.
+    /// Apps the owner had already hidden aren't included, so they stay hidden afterwards too.
+    private func visibleApps() -> [NSRunningApplication] {
+        NSWorkspace.shared.runningApplications.filter {
+            $0.activationPolicy == .regular && $0.processIdentifier != getpid() && !$0.isHidden
         }
-        hiddenApps.forEach { $0.hide() }
     }
 }
