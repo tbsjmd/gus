@@ -53,8 +53,8 @@ enum Watchdog {
     private static func ownerExited() {
         let store = VisitRecordStore.standard
         let record = store.load()
-        switch RecoveryDecision.decide(record: record, currentBoot: BootSession.current(), now: Date(),
-                                       debugLimit: debugLimit) {
+        switch RecoveryDecision.decide(record: record, currentBoot: BootSession.current(),
+                                       currentLogin: LoginSession.current(), now: Date(), debugLimit: debugLimit) {
         case .none:
             exit(0)
         case .discard:

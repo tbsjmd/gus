@@ -14,13 +14,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         let store = VisitRecordStore.standard
         let record = store.load()
-        switch RecoveryDecision.decide(record: record, currentBoot: BootSession.current(), now: Date(),
-                                       debugLimit: Watchdog.debugLimit) {
+        switch RecoveryDecision.decide(record: record, currentBoot: BootSession.current(),
+                                       currentLogin: LoginSession.current(), now: Date(), debugLimit: Watchdog.debugLimit) {
         case .recover:
             if let record { visit.recover(from: record) } else { showStart() }
         case .discard:
             store.delete()
-            EscapeLog.write("Found an old visit (from before a restart, ended, or past its limit). Discarded it.")
+            EscapeLog.write("Found an old visit (from before a restart or logout, ended, or past its limit). Discarded it.")
             showStart()
         case .none:
             showStart()
@@ -30,12 +30,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         let reason = NSAppleEventManager.shared().currentAppleEvent?
             .attributeDescriptor(forKeyword: QuitReason.code("why?"))?.enumCodeValue
-        switch TerminationDecision.decide(visitActive: visit.isActive, quitReason: reason) {
+        switch TerminationDecision.decide(visitActive: visit.isActive) {
         case .cancel:
-            EscapeLog.write("ESCAPE ATTEMPT: something asked Gus to quit during a visit. Refused.")
+            EscapeLog.write(QuitReason.isSystem(reason)
+                ? "macOS asked Gus to quit for a restart, shutdown or logout. Refused, so the cover stays up."
+                : "ESCAPE ATTEMPT: something asked Gus to quit during a visit. Refused.")
             return .terminateCancel
         case .allow:
-            visit.endForSystem()
             return .terminateNow
         }
     }

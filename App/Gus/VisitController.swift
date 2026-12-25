@@ -32,11 +32,12 @@ final class VisitController {
             EscapeLog.write("Did not start: Touch ID or password isn't available.")
             return
         }
-        guard let boot = BootSession.current() else {
-            EscapeLog.write("Did not start: couldn't read the boot session, so a restart might not end the visit.")
+        guard let boot = BootSession.current(), let login = LoginSession.current() else {
+            EscapeLog.write("Did not start: couldn't read the boot or login session, so a restart or logout might not end the visit.")
             return
         }
-        begin(VisitRecord(startedAt: Date(), bootSessionID: boot, ownerPID: getpid(), phase: .visiting), event: .start)
+        begin(VisitRecord(startedAt: Date(), bootSessionID: boot, loginSessionID: login, ownerPID: getpid(),
+                          phase: .visiting), event: .start)
     }
 
     func recover(from record: VisitRecord) {
@@ -149,13 +150,6 @@ final class VisitController {
         transition(.failsafeFired)
         end(reason: "\(DebugFailsafe.marker): debug visit reached 2 minutes.")
         #endif
-    }
-
-    /// macOS is shutting down, restarting or logging out: rule 3, that always ends the visit.
-    func endForSystem() {
-        guard isActive else { return }
-        state = .idle
-        end(reason: "macOS is shutting down, restarting or logging out.")
     }
 
     // MARK: Ending
