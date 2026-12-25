@@ -60,6 +60,9 @@ public enum RecoveryDecision: Equatable, Sendable {
     /// The visit belongs to another boot or login: only the record is left to remove.
     case discard
 
+    /// Only when Gus died with the visit still on. Never after a normal end or the debug limit.
+    public var sleepsDisplay: Bool { self == .recover || self == .giveUp }
+
     /// Stops a crash loop: after this many relaunches the visit is given up.
     public static let maxRecoveries = 3
 

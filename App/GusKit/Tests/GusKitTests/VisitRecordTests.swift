@@ -87,6 +87,14 @@ struct VisitRecordTests {
                                         now: start.addingTimeInterval(120), debugLimit: 120) == .finish)
     }
 
+    @Test func theDisplaySleepsOnlyWhenGusDiedInAVisit() {
+        #expect(RecoveryDecision.recover.sleepsDisplay)
+        #expect(RecoveryDecision.giveUp.sleepsDisplay)
+        #expect(!RecoveryDecision.none.sleepsDisplay)
+        #expect(!RecoveryDecision.finish.sleepsDisplay)
+        #expect(!RecoveryDecision.discard.sleepsDisplay)
+    }
+
     @Test func maxRecoveriesIsThree() {
         #expect(RecoveryDecision.maxRecoveries == 3)
     }

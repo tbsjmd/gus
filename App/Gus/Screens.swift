@@ -21,6 +21,7 @@ struct StartView: View {
             }
             .onChange(of: askingLevel.wrappedValue) { _, new in CoverController.askingLevel = NSWindow.Level(rawValue: new.rawValue) }
             #endif
+            Text("If Gus stops during a visit, it turns the display off and reopens. That only locks your Mac if it asks for a password immediately after the display turns off. Check this in System Settings, Lock Screen.")
             if case .on(let user) = autoLogin {
                 Text("Automatic login is on for \(user). Anyone who restarts this Mac skips the password and lands on your desktop. Turn it off in System Settings, Users & Groups, before lending your Mac.")
                     .foregroundStyle(.red)

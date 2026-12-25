@@ -2,7 +2,8 @@ import AppKit
 import GusKit
 
 /// A small child process that outlives Gus. If Gus dies during a visit, it reopens Gus straight into
-/// the cover, which then waits for the owner. It never locks the Mac: no public API does that.
+/// the cover, which then waits for the owner, and turns the display off at the same moment. That locks the Mac
+/// only if it asks for a password immediately after the display turns off: no public API locks it directly.
 enum Watchdog {
     static var debugLimit: TimeInterval? {
         #if DEBUG
@@ -53,8 +54,10 @@ enum Watchdog {
     private static func ownerExited() {
         let store = VisitRecordStore.standard
         let record = store.load()
-        switch RecoveryDecision.decide(record: record, currentBoot: BootSession.current(),
-                                       currentLogin: LoginSession.current(), now: Date(), debugLimit: debugLimit) {
+        let decision = RecoveryDecision.decide(record: record, currentBoot: BootSession.current(),
+                                               currentLogin: LoginSession.current(), now: Date(), debugLimit: debugLimit)
+        if decision.sleepsDisplay { sleepDisplay() }
+        switch decision {
         case .none:
             exit(0)
         case .discard:
@@ -80,6 +83,15 @@ enum Watchdog {
                 if let error { EscapeLog.write("Watchdog could not reopen Gus: \(error.localizedDescription)") }
                 exit(0)
             }
+        }
+    }
+
+    /// Doesn't wait for pmset: reopening Gus matters more.
+    private static func sleepDisplay() {
+        do {
+            try Process.run(URL(fileURLWithPath: "/usr/bin/pmset"), arguments: ["displaysleepnow"])
+        } catch {
+            EscapeLog.write("Couldn't turn the display off: \(error.localizedDescription)")
         }
     }
 }
