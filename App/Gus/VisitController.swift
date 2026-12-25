@@ -88,7 +88,7 @@ final class VisitController {
             g.reclaim()
         }
         #if DEBUG
-        failsafe = DebugFailsafeRunner(visitStart: record.startedAt, store: store) { [weak self] in
+        failsafe = DebugFailsafeRunner(visitStart: record.startedAt) { [weak self] in
             self?.failsafeFired()
         }
         #endif

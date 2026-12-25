@@ -7,7 +7,7 @@ import GusKit
 final class DebugFailsafeRunner: @unchecked Sendable {
     private let cancelled = DispatchSemaphore(value: 0)
 
-    init(visitStart: Date, store: VisitRecordStore, onFire: @escaping @MainActor @Sendable () -> Void) {
+    init(visitStart: Date, onFire: @escaping @MainActor @Sendable () -> Void) {
         let deadline = DebugFailsafe.deadline(visitStart: visitStart)
         let cancelled = self.cancelled
         Thread.detachNewThread {
@@ -19,10 +19,13 @@ final class DebugFailsafeRunner: @unchecked Sendable {
                 confirmed.signal()
             }
             if confirmed.wait(wallTimeout: .now() + 3) == .success { return }
-            // The main thread is stuck. Mark the visit ended so the watchdog won't reopen it, then quit.
-            // macOS removes the kiosk options and the covers with the process.
-            if var r = store.load() { r.phase = .ended; try? store.save(r) }
-            EscapeLog.write("\(DebugFailsafe.marker): Gus was stuck, so it quit to end the visit")
+            // The main thread is stuck. Quit: macOS removes the kiosk options and the covers with the process, and
+            // the watchdog won't reopen a visit past its limit. Log from another thread, because the main one may
+            // be stuck in the log itself.
+            Thread.detachNewThread {
+                EscapeLog.write("\(DebugFailsafe.marker): Gus was stuck, so it quit to end the visit")
+            }
+            Thread.sleep(forTimeInterval: 1)
             _exit(0)
         }
     }

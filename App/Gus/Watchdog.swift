@@ -40,10 +40,9 @@ enum Watchdog {
             let wait = max(0, DebugFailsafe.deadline(visitStart: record.startedAt).timeIntervalSinceNow) + 10
             DispatchQueue.main.asyncAfter(wallDeadline: .now() + wait) {
                 guard kill(pid, 0) == 0 else { return }
-                let store = VisitRecordStore.standard
-                if var r = store.load() { r.phase = .ended; try? store.save(r) }
-                EscapeLog.write("\(DebugFailsafe.marker): watchdog stopped Gus after the debug limit")
+                // Kill before touching any file, so nothing can hold it up. Past its limit, the visit isn't reopened.
                 kill(pid, SIGKILL)
+                EscapeLog.write("\(DebugFailsafe.marker): watchdog stopped Gus after the debug limit")
             }
         }
         #endif

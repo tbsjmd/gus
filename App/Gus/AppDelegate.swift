@@ -21,7 +21,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case .finish, .giveUp:
             if let record { VisitCleanup.finish(record) }
             store.delete()
-            EscapeLog.write("Found a visit that had already ended. Brought back the apps Gus hid.")
+            EscapeLog.write("Found a visit that had already ended. Brought back the apps Gus hid\(record?.phase == .gaveUp ? "" : " and cleared the clipboard").")
             showStart()
         case .discard:
             store.delete()
