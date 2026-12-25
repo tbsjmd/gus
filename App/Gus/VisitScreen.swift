@@ -41,15 +41,15 @@ struct VisitScreen: View {
                       _ background: SIMD3<Double> = Brand.thistle) -> Shot {
                 Shot(x: x, floor: floor, scale: scale, turn: 0.04, yaw: yaw, pitch: 0.15, spread: spread, background: background)
             }
-            let big = min(size.width * 0.15, size.height * 0.24), low = size.height * 0.5 - 1.25 * big
+            let big = min(size.width * 0.135, size.height * 0.24), low = size.height * 0.5 - 1.25 * big
             switch phase {
             case .arriving, .visiting:
                 return StageScene(shot: isHome ? shot(size.width - 150, 16, 58) : shot(size.width - 58, 6, 18),
                                   pose: .duty, breathes: false, refusals: ["Nope.", "Still nope.", "He lives here now."])
             case .asking:
-                return StageScene(shot: shot(size.width * 0.73, low, big, yaw: 0.3), pose: .hold, refusals: ["Nope.", "Owner only.", "Nice try."])
+                return StageScene(shot: shot(size.width * 0.75, low, big, yaw: 0.3), pose: .hold, refusals: ["Nope.", "Owner only.", "Nice try."])
             case .goodbye:
-                return StageScene(shot: shot(size.width * 0.73, low, big, spread: 1, Brand.cream), pose: .welcome, refusals: [])
+                return StageScene(shot: shot(size.width * 0.75, low, big, spread: 1, Brand.cream), pose: .welcome, refusals: [])
             }
         }
     }

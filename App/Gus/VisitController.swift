@@ -64,6 +64,12 @@ final class VisitController {
             try? await Task.sleep(for: .seconds(1.5))
             guard let self, !self.isActive, self.next == nil else { return }
             self.next = VisitModel()
+            // The first text field an app edits takes a moment to set up. Better now than while Gus is in mid-air.
+            let rehearsal = CoverWindow(contentRect: .zero, styleMask: [.borderless], backing: .buffered, defer: true)
+            rehearsal.isReleasedWhenClosed = false
+            let field = NSTextField()
+            rehearsal.contentView?.addSubview(field)
+            rehearsal.makeFirstResponder(field)
         }
     }
 
@@ -135,7 +141,7 @@ final class VisitController {
         } else {
             covers.show(content)
         }
-        screen.stage.window?.contentView?.layoutSubtreeIfNeeded()
+        content.layoutSubtreeIfNeeded()  // puts the stage in the window, so its first frame can come with the cover
         gus.hush()
         gus.move(to: screen.stage)
         screen.stage.drawNow()

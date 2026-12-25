@@ -136,7 +136,7 @@ public struct GusBody: Sendable {
 
     /// True when another frame would look the same as this one, so nothing needs drawing.
     public var isAtRest: Bool {
-        guard mode == .seated, held == nil, blinkTime > 1 else { return false }
+        guard mode == .seated, held == nil, blinkTime > 0.2 else { return false }
         let moving = max(abs(vPress), abs(vSquash), abs(vLean), abs(squash), abs(leanX))
         guard moving < 0.002, abs(press - (at == .pile ? 1 : 0)) < 0.002 else { return false }
         guard distance(look, glance) < 0.05, abs(eyes.pens.x - pose.eyes.pens.x) < 0.05,

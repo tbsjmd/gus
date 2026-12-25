@@ -133,7 +133,11 @@ final class GuestBrowser: NSObject, ObservableObject, WKNavigationDelegate, WKUI
         webView.uiDelegate = self
         address.target = self
         address.action = #selector(go)
+        // Starts the page's own process now, not in the middle of the first animation.
+        webView.loadHTMLString("", baseURL: nil)
     }
+
+    private static let notAPage = "Gus doesn’t open downloads or links to other apps."
 
     static let pageGuardScript = """
         (() => {
@@ -201,6 +205,11 @@ final class GuestBrowser: NSObject, ObservableObject, WKNavigationDelegate, WKUI
         if decision == .cancel {
             let scheme = navigationAction.request.url?.scheme ?? "none"
             EscapeLog.write("Blocked a link or download in the browser (kind: \(scheme)\(navigationAction.shouldPerformDownload ? ", download" : "")).")
+            // WebKit doesn't report these as failures. Frames inside a page are blocked quietly.
+            if navigationAction.targetFrame?.isMainFrame != false {
+                let isAddress = URLPolicy.allowedSchemes.contains(scheme) && !navigationAction.shouldPerformDownload
+                didNotOpen(isAddress ? "Gus doesn’t open that address." : Self.notAPage)
+            }
             return .cancel
         }
         return .allow
@@ -248,7 +257,7 @@ final class GuestBrowser: NSObject, ObservableObject, WKNavigationDelegate, WKUI
         if e.domain == NSURLErrorDomain, e.code == NSURLErrorCancelled {  // stopped, or another page was asked for first
             if !webView.isLoading, webView.backForwardList.currentItem == nil { isHome = true; focus() }
         } else if e.domain == "WebKitErrorDomain" {
-            didNotOpen("Gus doesn’t open downloads or links to other apps.")
+            didNotOpen(Self.notAPage)
         } else {
             didNotOpen("That page didn’t open. Check the address or the Wi-Fi, then try again.")
         }
