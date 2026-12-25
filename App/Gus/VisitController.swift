@@ -16,6 +16,7 @@ final class VisitController {
     private var browser: GuestBrowser?
     private var watchdog: Process?
     private var hiddenApps: [HiddenApp] = []
+    private let clipboard = ClipboardKeeper(.general)
     private var authInFlight = false
     private var authContext: LAContext?
     /// The password box closes by itself after this long, so a guest can't hold it open.
@@ -36,6 +37,10 @@ final class VisitController {
             EscapeLog.write("Did not start: couldn't read the boot or login session, so a restart or logout might not end the visit.")
             return
         }
+        // Before the visit, so macOS's own question about the clipboard comes before the cover and the 2 minutes.
+        if !clipboard.save() {
+            EscapeLog.write("macOS didn't let Gus read the clipboard, so it can't be put back after the visit.")
+        }
         begin(VisitRecord(startedAt: Date(), bootSessionID: boot, loginSessionID: login, ownerPID: getpid(),
                           phase: .visiting, hiddenApps: visibleApps().map(HiddenApp.init)), event: .start)
     }
@@ -54,7 +59,7 @@ final class VisitController {
             try store.save(record)
         } catch {
             EscapeLog.write("Did not start: couldn't save the visit record (\(error.localizedDescription)).")
-            if event == .recovered { VisitCleanup.restoreApps(record.hiddenApps) }
+            if event == .recovered { VisitCleanup.finish(record) }
             onStateChange?(state)
             return
         }
@@ -64,11 +69,12 @@ final class VisitController {
         if watchdog == nil {
             store.delete()
             EscapeLog.write("Did not start: the watchdog couldn't start.")
-            if event == .recovered { VisitCleanup.restoreApps(record.hiddenApps) }
+            if event == .recovered { VisitCleanup.finish(record) }
             onStateChange?(state)
             return
         }
         #endif
+        clipboard.clear()
         NSApp.activate()
         hiddenApps = record.hiddenApps
         visibleApps().forEach { $0.hide() }
@@ -174,6 +180,7 @@ final class VisitController {
         browser = nil
         NSApp.presentationOptions = []
         VisitCleanup.restoreApps(hiddenApps)
+        clipboard.restore()
         hiddenApps = []
         store.delete()
         watchdog?.terminate()

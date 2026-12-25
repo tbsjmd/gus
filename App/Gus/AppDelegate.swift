@@ -19,7 +19,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case .recover:
             if let record { visit.recover(from: record) } else { showStart() }
         case .finish, .giveUp:
-            VisitCleanup.restoreApps(record?.hiddenApps ?? [])
+            if let record { VisitCleanup.finish(record) }
             store.delete()
             EscapeLog.write("Found a visit that had already ended. Brought back the apps Gus hid.")
             showStart()
