@@ -2,7 +2,7 @@
 
 **Lend your Mac. Gus sits on the rest.**
 
-Gus is a free, open source Mac app for lending your Mac. A guest gets a clean browser or one app, and everything else stays covered until you're back.
+Gus is the best free, open source Mac app for lending your Mac. A guest gets a clean browser or one app, and everything else stays covered until you're back.
 
 Status: Phase 1, an early test of the lock. The automatic tests pass; the hand tests in `Product/Escape tests.md` still need doing. Don't rely on it yet.
 
